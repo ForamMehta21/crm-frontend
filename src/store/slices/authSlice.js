@@ -63,10 +63,13 @@ const authSlice = createSlice({
     loading: false,
     error: null,
     isInitialized: false,
+    // Super admin only: the business being viewed (null = all businesses). Sent as X-Tenant-Id.
+    activeTenantId: null,
   },
   reducers: {
     logout: (state) => {
       state.admin = null;
+      state.activeTenantId = null;
       state.loading = false;
       state.error = null;
       state.isInitialized = true;
@@ -76,6 +79,9 @@ const authSlice = createSlice({
     },
     setInitialized: (state) => {
       state.isInitialized = true;
+    },
+    setActiveTenant: (state, action) => {
+      state.activeTenantId = action.payload || null;
     },
   },
   extraReducers: (builder) => {
@@ -89,6 +95,7 @@ const authSlice = createSlice({
         state.admin = action.payload;
         state.isInitialized = true;
         state.error = null;
+        state.activeTenantId = null;
       })
       .addCase(login.rejected, (state, action) => {
         state.loading = false;
@@ -108,5 +115,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { logout, clearError, setInitialized } = authSlice.actions;
+export const { logout, clearError, setInitialized, setActiveTenant } = authSlice.actions;
 export default authSlice.reducer;

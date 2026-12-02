@@ -54,6 +54,8 @@ import {
   STATUS_COLORS as statusColors,
   PROPERTY_PREFERENCE_COLORS as propertyPreferenceColors,
 } from '../constants/leads';
+import { isAdminLike } from '../utils/roles';
+import useShowBusiness from '../utils/useShowBusiness';
 
 /**
  * Format an ISO date string to dd/MM/yyyy HH:mm
@@ -76,7 +78,8 @@ const Leads = () => {
   const location = useLocation();
   const { items, loading, pagination } = useSelector((state) => state.leads);
   const { admin } = useSelector((state) => state.auth);
-  const isAdmin = admin?.role === 'admin';
+  const showBusiness = useShowBusiness();
+  const isAdmin = isAdminLike(admin);
 
   const [importOpen, setImportOpen] = useState(false);
   const [snack, setSnack] = useState({ open: false, message: '', severity: 'success' });
@@ -317,6 +320,7 @@ const Leads = () => {
                     </TableCell>
 
                     <TableCell>Phone</TableCell>
+                    {showBusiness && <TableCell>Business</TableCell>}
 
 
 
@@ -380,6 +384,7 @@ const Leads = () => {
                           )}
                         </Box>
                       </TableCell>
+                      {showBusiness && <TableCell data-label="Business">{item.tenant?.name || '—'}</TableCell>}
 
                       <TableCell data-label="Ref">{item.ref || '-'}</TableCell>
                       <TableCell data-label="Property Type">{item.propertyType || '-'}</TableCell>
@@ -427,7 +432,7 @@ const Leads = () => {
                   ))}
                   {items.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 11 : 10} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                      <TableCell colSpan={(isAdmin ? 11 : 10) + (showBusiness ? 1 : 0)} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                         No leads found.
                       </TableCell>
                     </TableRow>

@@ -28,6 +28,7 @@ const WhatsappCampaigns = lazy(() => import('./pages/Whatsapp/WhatsappCampaigns'
 const WhatsappCampaignNew = lazy(() => import('./pages/Whatsapp/WhatsappCampaignNew'));
 const WhatsappCampaignDetail = lazy(() => import('./pages/Whatsapp/WhatsappCampaignDetail'));
 const Notifications = lazy(() => import('./pages/Notifications'));
+const Tenants = lazy(() => import('./pages/Tenants'));
 
 const PageLoader = () => (
   <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', bgcolor: 'background.default' }}>
@@ -86,6 +87,7 @@ function App() {
             <Route path="/whatsapp/campaigns/new" element={<PrivateRoute><WhatsappCampaignNew /></PrivateRoute>} />
             <Route path="/whatsapp/campaigns/:id" element={<PrivateRoute><WhatsappCampaignDetail /></PrivateRoute>} />
             <Route path="/notifications" element={<PrivateRoute><Notifications /></PrivateRoute>} />
+            <Route path="/tenants" element={<PrivateRoute><Tenants /></PrivateRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

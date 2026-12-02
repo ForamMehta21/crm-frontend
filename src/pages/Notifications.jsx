@@ -23,6 +23,7 @@ import {
   runNotificationsNow,
 } from '../store/slices/notificationSlice';
 import { formatCallTime, timeAgo, typeMeta } from '../components/Notifications/notificationUtils';
+import { isAdminLike } from '../utils/roles';
 
 const PAGE_SIZE = 20;
 
@@ -75,7 +76,7 @@ const Notifications = () => {
               Mark all read
             </Button>
           )}
-          {admin?.role === 'admin' && (
+          {isAdminLike(admin) && (
             <Button variant="contained" size="small" onClick={runNow}>
               Run now
             </Button>

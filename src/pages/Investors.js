@@ -24,11 +24,13 @@ import {
   fetchInvestors,
   deleteInvestor,
 } from '../store/slices/investorSlice';
+import useShowBusiness from '../utils/useShowBusiness';
 
 const Investors = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { items, loading } = useSelector((state) => state.investors);
+  const showBusiness = useShowBusiness();
 
   useEffect(() => {
     dispatch(fetchInvestors());
@@ -76,6 +78,7 @@ const Investors = () => {
               <TableHead>
                 <TableRow>
                   <TableCell>Name</TableCell>
+                  {showBusiness && <TableCell>Business</TableCell>}
                   <TableCell>Phone Number</TableCell>
                   <TableCell>Details</TableCell>
                   <TableCell align="right">Actions</TableCell>
@@ -85,6 +88,7 @@ const Investors = () => {
                 {items.map((item) => (
                   <TableRow key={item._id} className="responsive-row">
                     <TableCell data-label="Name">{item.name}</TableCell>
+                    {showBusiness && <TableCell data-label="Business">{item.tenant?.name || '—'}</TableCell>}
                     <TableCell data-label="Phone Number">{item.number}</TableCell>
                     <TableCell data-label="Details">{item.details}</TableCell>
                     <TableCell data-label="Actions" align="right">

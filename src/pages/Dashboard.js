@@ -39,6 +39,7 @@ import { fetchLeadStats, fetchTodayCalls } from '../store/slices/leadSlice';
 import { buildWaUrl } from '../utils/whatsapp';
 import TodayFollowUps from '../components/Notifications/TodayFollowUps';
 import { formatCallTime } from '../components/Notifications/notificationUtils';
+import { isAdminLike } from '../utils/roles';
 
 const FunnelCard = memo(({ title, subtitle, count, tone, icon: Icon, onClick, trend }) => (
   <Card
@@ -338,7 +339,7 @@ const Dashboard = () => {
         </Grid>
 
         {/* Today's random follow-ups (admins) */}
-        {admin?.role === 'admin' && <TodayFollowUps />}
+        {isAdminLike(admin) && <TodayFollowUps />}
 
         {/* Today's Calls Section */}
         <Box sx={{ mt: { xs: 4, sm: 5 } }}>

@@ -25,11 +25,13 @@ import {
   fetchBuilders,
   deleteBuilder,
 } from '../store/slices/builderSlice';
+import useShowBusiness from '../utils/useShowBusiness';
 
 const Builders = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { items, loading } = useSelector((state) => state.builders);
+  const showBusiness = useShowBusiness();
 
   useEffect(() => {
     dispatch(fetchBuilders());
@@ -77,6 +79,7 @@ const Builders = () => {
               <TableHead>
                 <TableRow>
                   <TableCell>Name</TableCell>
+                  {showBusiness && <TableCell>Business</TableCell>}
                   <TableCell>Phone Number</TableCell>
                   <TableCell>Company Name</TableCell>
                   <TableCell>Running Projects</TableCell>
@@ -89,6 +92,7 @@ const Builders = () => {
                 {items.map((item) => (
                   <TableRow key={item._id} className="responsive-row">
                     <TableCell data-label="Name">{item.name}</TableCell>
+                    {showBusiness && <TableCell data-label="Business">{item.tenant?.name || '—'}</TableCell>}
                     <TableCell data-label="Phone Number">{item.number}</TableCell>
                     <TableCell data-label="Company Name">{item.companyName}</TableCell>
                     <TableCell data-label="Running Projects">

@@ -19,6 +19,7 @@ import SyncIcon from '@mui/icons-material/Sync';
 import Layout from '../../components/Layout';
 import { softBg } from '../../theme/createAppTheme';
 import { fetchTemplates, syncTemplates, clearError } from '../../store/slices/whatsappSlice';
+import { isAdminLike } from '../../utils/roles';
 
 const statusColors = {
   APPROVED: 'success',
@@ -36,7 +37,7 @@ const WhatsappTemplates = () => {
   const dispatch = useDispatch();
   const { templates, loading, syncLoading, error } = useSelector((state) => state.whatsapp);
   const { admin } = useSelector((state) => state.auth);
-  const isAdmin = admin?.role === 'admin';
+  const isAdmin = isAdminLike(admin);
 
   useEffect(() => {
     dispatch(fetchTemplates());
