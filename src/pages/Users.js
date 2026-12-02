@@ -24,8 +24,10 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import Layout from '../components/Layout';
 import { fetchUsers, deleteUser } from '../store/slices/userSlice';
+import { isAdminLike, isSuperAdmin, roleLabel } from '../utils/roles';
 
 const roleColors = {
+  superadmin: 'secondary',
   admin: 'error',
   agent: 'primary',
 };
@@ -34,7 +36,9 @@ const Users = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { items, loading } = useSelector((state) => state.users);
-  const { admin } = useSelector((state) => state.auth);
+  const { admin, activeTenantId } = useSelector((state) => state.auth);
+  // The super admin viewing all businesses sees which business each user belongs to
+  const showBusiness = isSuperAdmin(admin) && !activeTenantId;
 
   useEffect(() => {
     dispatch(fetchUsers());
@@ -47,7 +51,7 @@ const Users = () => {
   };
 
   // Only admin can access this page
-  if (admin?.role !== 'admin') {
+  if (!isAdminLike(admin)) {
     return (
       <Layout>
         <Container maxWidth="xl">
@@ -95,6 +99,7 @@ const Users = () => {
                   <TableCell>User</TableCell>
                   <TableCell>Email</TableCell>
                   <TableCell>Role</TableCell>
+                  {showBusiness && <TableCell>Business</TableCell>}
                   <TableCell>Created At</TableCell>
                   <TableCell align="right">Actions</TableCell>
                 </TableRow>
@@ -123,11 +128,12 @@ const Users = () => {
                     <TableCell>{user.email}</TableCell>
                     <TableCell>
                       <Chip
-                        label={user.role === 'admin' ? 'Administrator' : 'Agent'}
+                        label={roleLabel(user.role)}
                         size="small"
                         color={roleColors[user.role] || 'default'}
                       />
                     </TableCell>
+                    {showBusiness && <TableCell>{user.tenant?.name || '—'}</TableCell>}
                     <TableCell>
                       {new Date(user.createdAt).toLocaleDateString('en-IN', {
                         year: 'numeric',
@@ -161,7 +167,7 @@ const Users = () => {
                 ))}
                 {items.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                    <TableCell colSpan={showBusiness ? 6 : 5} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                       No users found.
                     </TableCell>
                   </TableRow>

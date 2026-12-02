@@ -20,22 +20,33 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import SaveIcon from '@mui/icons-material/Save';
 import Layout from '../components/Layout';
 import { fetchUserById, createUser, updateUser, clearCurrentUser } from '../store/slices/userSlice';
+import { fetchTenants } from '../store/slices/tenantSlice';
+import { isAdminLike, isSuperAdmin } from '../utils/roles';
 
 const UserForm = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { currentUser, loading, error } = useSelector((state) => state.users);
-  const { admin } = useSelector((state) => state.auth);
+  const { admin, activeTenantId } = useSelector((state) => state.auth);
+  const tenants = useSelector((state) => state.tenants);
 
   const isEdit = Boolean(id);
+  // Super admin viewing all businesses chooses the new user's business here
+  const chooseBusiness = !isEdit && isSuperAdmin(admin) && !activeTenantId;
+  const editingSuperAdmin = isEdit && currentUser?.role === 'superadmin';
 
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
     role: 'agent',
+    tenant: '',
   });
+
+  useEffect(() => {
+    if (chooseBusiness && !tenants.loaded) dispatch(fetchTenants());
+  }, [dispatch, chooseBusiness, tenants.loaded]);
 
   const [formErrors, setFormErrors] = useState({});
 
@@ -57,12 +68,13 @@ const UserForm = () => {
         email: currentUser.email || '',
         password: '', // Don't show password
         role: currentUser.role || 'agent',
+        tenant: '',
       });
     }
   }, [currentUser, isEdit]);
 
   // Only admin can access this page
-  if (admin?.role !== 'admin') {
+  if (!isAdminLike(admin)) {
     return (
       <Layout>
         <Container maxWidth="xl">
@@ -94,6 +106,9 @@ const UserForm = () => {
     if (!formData.role) {
       errors.role = 'Role is required';
     }
+    if (chooseBusiness && !formData.tenant) {
+      errors.tenant = 'Choose the business this user belongs to';
+    }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -103,6 +118,8 @@ const UserForm = () => {
     if (!validateForm()) return;
 
     const userData = { ...formData };
+    if (!chooseBusiness) delete userData.tenant;
+    if (editingSuperAdmin) delete userData.role;
     // Remove empty password on edit
     if (isEdit && !userData.password) {
       delete userData.password;
@@ -179,8 +196,22 @@ const UserForm = () => {
                   />
                 </Grid>
 
+                {chooseBusiness && (
+                  <Grid item xs={12}>
+                    <FormControl fullWidth required error={Boolean(formErrors.tenant)}>
+                      <InputLabel>Business</InputLabel>
+                      <Select name="tenant" value={formData.tenant} onChange={handleChange} label="Business">
+                        {tenants.items.filter((t) => t.isActive).map((t) => (
+                          <MenuItem key={t._id} value={t._id}>{t.name}</MenuItem>
+                        ))}
+                      </Select>
+                      {formErrors.tenant && <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.75 }}>{formErrors.tenant}</Typography>}
+                    </FormControl>
+                  </Grid>
+                )}
+
                 <Grid item xs={12} md={6}>
-                  <FormControl fullWidth required>
+                  <FormControl fullWidth required disabled={editingSuperAdmin}>
                     <InputLabel>Role</InputLabel>
                     <Select
                       name="role"
@@ -189,6 +220,7 @@ const UserForm = () => {
                       label="Role"
                       error={Boolean(formErrors.role)}
                     >
+                      {editingSuperAdmin && <MenuItem value="superadmin">Super Admin</MenuItem>}
                       <MenuItem value="admin">Administrator</MenuItem>
                       <MenuItem value="agent">Agent</MenuItem>
                     </Select>

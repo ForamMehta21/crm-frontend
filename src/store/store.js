@@ -13,6 +13,7 @@ import investorReducer from './slices/investorSlice';
 import userReducer from './slices/userSlice';
 import whatsappReducer from './slices/whatsappSlice';
 import notificationReducer from './slices/notificationSlice';
+import tenantReducer from './slices/tenantSlice';
 import { setStore } from './storeAccessor';
 
 const persistConfig = {
@@ -33,6 +34,7 @@ const rootReducer = combineReducers({
   users: userReducer,
   whatsapp: whatsappReducer,
   notifications: notificationReducer,
+  tenants: tenantReducer,
 });
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

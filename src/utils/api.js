@@ -19,6 +19,10 @@ api.interceptors.request.use(
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
+      // Super admin: limit every request to the business picked in the top bar
+      if (state.auth?.admin?.role === 'superadmin' && state.auth?.activeTenantId) {
+        config.headers['X-Tenant-Id'] = state.auth.activeTenantId;
+      }
     }
     return config;
   },

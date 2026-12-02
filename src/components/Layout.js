@@ -17,6 +17,7 @@ import {
   Divider,
   Tooltip,
   Badge,
+  Alert,
   useMediaQuery,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
@@ -36,9 +37,12 @@ import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNone
 import SearchIcon from '@mui/icons-material/Search';
 import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
+import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import { logout } from '../store/slices/authSlice';
 import ThemeModeToggle from './ThemeModeToggle';
 import NotificationBell from './Notifications/NotificationBell';
+import TenantSwitcher from './TenantSwitcher';
+import { isAdminLike, isSuperAdmin, roleLabel } from '../utils/roles';
 
 const DRAWER_WIDTH = 264;
 const RAIL_WIDTH = 76;
@@ -59,12 +63,16 @@ const whatsappItems = [
   { text: 'Campaigns', icon: <CampaignOutlinedIcon />, path: '/whatsapp/campaigns', whatsapp: true },
 ];
 
-const getSettingsItems = (isAdmin) => {
-  const items = [
+const getSettingsItems = (isAdmin, superAdmin) => {
+  const items = [];
+  if (superAdmin) {
+    items.push({ text: 'Businesses', icon: <StorefrontOutlinedIcon />, path: '/tenants' });
+  }
+  items.push(
     { text: 'Property Types', icon: <CategoryOutlinedIcon />, path: '/property-types' },
     { text: 'Property Conditions', icon: <BuildOutlinedIcon />, path: '/property-conditions' },
     { text: 'Landmarks', icon: <LocationOnOutlinedIcon />, path: '/landmarks' },
-  ];
+  );
   if (isAdmin) {
     items.push({ text: 'Users', icon: <ManageAccountsOutlinedIcon />, path: '/users' });
   }
@@ -191,7 +199,9 @@ const Layout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
-  const { admin } = useSelector((state) => state.auth);
+  const { admin, activeTenantId } = useSelector((state) => state.auth);
+  const superAdmin = isSuperAdmin(admin);
+  const viewingAllBusinesses = superAdmin && !activeTenantId;
 
   // xs/sm: temporary drawer · md: icon rail · lg+: full sidebar (collapsible)
   const isLaptopUp = useMediaQuery(theme.breakpoints.up('lg'));
@@ -205,8 +215,8 @@ const Layout = ({ children }) => {
   const rail = permanent && (!isLaptopUp || collapsed);
   const sidebarWidth = permanent ? (rail ? RAIL_WIDTH : DRAWER_WIDTH) : 0;
 
-  const isAdmin = admin?.role === 'admin';
-  const settingsItems = useMemo(() => getSettingsItems(isAdmin), [isAdmin]);
+  const isAdmin = isAdminLike(admin);
+  const settingsItems = useMemo(() => getSettingsItems(isAdmin, superAdmin), [isAdmin, superAdmin]);
 
   // Close the temporary drawer whenever the route changes or the screen grows
   useEffect(() => {
@@ -255,7 +265,8 @@ const Layout = ({ children }) => {
   }, [settingsItems, location.pathname]);
 
   const userInitial = admin?.name?.charAt(0)?.toUpperCase() || 'A';
-  const userRole = admin?.role === 'admin' ? 'Administrator' : 'Agent';
+  // e.g. "Administrator · Goyam Consultancy"
+  const userRole = [roleLabel(admin?.role), admin?.tenant?.name].filter(Boolean).join(' · ');
 
   const renderDrawer = (isRail) => (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflowX: 'hidden' }}>
@@ -380,6 +391,8 @@ const Layout = ({ children }) => {
             </Tooltip>
           )}
 
+          <TenantSwitcher compact={isPhone} />
+
           <NotificationBell />
 
           <ThemeModeToggle compact={isPhone} />
@@ -442,6 +455,11 @@ const Layout = ({ children }) => {
             pb: { xs: 'calc(16px + env(safe-area-inset-bottom, 0px))', sm: 4 },
           }}
         >
+          {viewingAllBusinesses && (
+            <Alert severity="info" sx={{ mb: 2 }}>
+              You are viewing all businesses. Pick a business at the top to add new leads, builders, investors or users.
+            </Alert>
+          )}
           {children}
         </Box>
       </Box>

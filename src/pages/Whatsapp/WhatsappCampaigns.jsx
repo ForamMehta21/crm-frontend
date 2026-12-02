@@ -23,6 +23,7 @@ import AddIcon from '@mui/icons-material/Add';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import Layout from '../../components/Layout';
 import { fetchCampaigns, clearError } from '../../store/slices/whatsappSlice';
+import { isAdminLike } from '../../utils/roles';
 
 const statusConfig = {
   DRAFT: { color: 'default' },
@@ -37,7 +38,7 @@ const WhatsappCampaigns = () => {
   const navigate = useNavigate();
   const { campaigns, loading, error, pagination } = useSelector((state) => state.whatsapp);
   const { admin } = useSelector((state) => state.auth);
-  const isAdmin = admin?.role === 'admin';
+  const isAdmin = isAdminLike(admin);
 
   useEffect(() => {
     dispatch(fetchCampaigns({ page: 1, limit: 20 }));
