@@ -2,10 +2,9 @@ import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { FormControl, MenuItem, Select, Tooltip, Box } from '@mui/material';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
-import { setActiveTenant } from '../store/slices/authSlice';
 import { fetchTenants } from '../store/slices/tenantSlice';
-import { persistor } from '../store/store';
 import { isSuperAdmin } from '../utils/roles';
+import switchBusiness from '../utils/switchBusiness';
 
 const ALL = 'all';
 
@@ -16,22 +15,31 @@ const ALL = 'all';
 const TenantSwitcher = ({ compact = false }) => {
   const dispatch = useDispatch();
   const { admin, activeTenantId } = useSelector((state) => state.auth);
-  const { items, loaded } = useSelector((state) => state.tenants);
+  const { items, loaded, loading } = useSelector((state) => state.tenants);
   const superAdmin = isSuperAdmin(admin);
 
   useEffect(() => {
-    if (superAdmin && !loaded) dispatch(fetchTenants());
-  }, [dispatch, superAdmin, loaded]);
+    if (superAdmin && !loaded && !loading) dispatch(fetchTenants());
+  }, [dispatch, superAdmin, loaded, loading]);
+
+  // The saved business no longer exists: go back to "All businesses" instead of
+  // showing "All" in the box while every request still asks for the old business
+  const missing = loaded && activeTenantId && !items.some((t) => t._id === activeTenantId);
+  useEffect(() => {
+    if (superAdmin && missing) switchBusiness(null);
+  }, [superAdmin, missing]);
 
   if (!superAdmin) return null;
 
-  const value = activeTenantId && items.some((t) => t._id === activeTenantId) ? activeTenantId : ALL;
+  // Until the list arrives, keep the chosen business selected (not "All businesses")
+  const known = items.some((t) => t._id === activeTenantId);
+  const value = activeTenantId ? activeTenantId : ALL;
+  const options = activeTenantId && !known ? [{ _id: activeTenantId, name: 'Loading…', isActive: true }, ...items] : items;
 
   const handleChange = (event) => {
     const next = event.target.value === ALL ? null : event.target.value;
-    dispatch(setActiveTenant(next));
-    // Save the choice before reloading so the app comes back on the chosen business
-    persistor.flush().then(() => window.location.reload());
+    if (next === activeTenantId) return;
+    switchBusiness(next);
   };
 
   return (
@@ -45,14 +53,14 @@ const TenantSwitcher = ({ compact = false }) => {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
               <StorefrontOutlinedIcon fontSize="small" sx={{ color: 'text.secondary', flexShrink: 0 }} />
               <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {v === ALL ? 'All businesses' : items.find((t) => t._id === v)?.name || 'Business'}
+                {v === ALL ? 'All businesses' : options.find((t) => t._id === v)?.name || 'Business'}
               </Box>
             </Box>
           )}
         >
           <MenuItem value={ALL}>All businesses</MenuItem>
-          {items.map((t) => (
-            <MenuItem key={t._id} value={t._id} disabled={false}>
+          {options.map((t) => (
+            <MenuItem key={t._id} value={t._id} disabled={!known && t._id === activeTenantId}>
               {t.name}
               {!t.isActive && ' (disabled)'}
             </MenuItem>

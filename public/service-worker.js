@@ -1,6 +1,6 @@
 /* eslint-env serviceworker */
 // Bump CACHE_VERSION whenever caching rules change; old caches are deleted on activate.
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_NAME = `crm-cache-${CACHE_VERSION}`;
 const urlsToCache = [
   '/manifest.json',
@@ -42,8 +42,12 @@ self.addEventListener('activate', (event) => {
 // Fetch event
 // - Pages (index.html): network first, so a new deploy shows up on the next load;
 //   the cached copy is only used when offline.
-// - Hashed build files (/static/...): cache first; their names change on every deploy.
+// - Hashed build files (/static/.../name.<hash>.js|css): cache first; their names change on every deploy.
+//   Unhashed files (the dev server's bundle.js and dev chunks) are never cached, otherwise a stale
+//   bundle keeps asking for chunks that no longer exist (ChunkLoadError).
 // - API calls and everything else: straight to the network.
+const HASHED_FILE = /\.[0-9a-f]{8,}\.(chunk\.)?(js|css)$/;
+
 const putInCache = (request, response) => {
   if (!response || response.status !== 200 || response.type !== 'basic') return;
   const copy = response.clone();
@@ -70,7 +74,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname.startsWith('/static/') || urlsToCache.includes(url.pathname)) {
+  const isHashedBuildFile = url.pathname.startsWith('/static/') && HASHED_FILE.test(url.pathname);
+  if (isHashedBuildFile || urlsToCache.includes(url.pathname)) {
     event.respondWith(
       caches.match(request).then((cached) => cached || fetch(request).then((response) => {
         putInCache(request, response);

@@ -13,6 +13,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const PropertyTypes = lazy(() => import('./pages/PropertyTypes'));
 const PropertyConditions = lazy(() => import('./pages/PropertyConditions'));
 const Landmarks = lazy(() => import('./pages/Landmarks'));
+const Areas = lazy(() => import('./pages/Areas'));
 const Leads = lazy(() => import('./pages/Leads'));
 const LeadForm = lazy(() => import('./pages/LeadForm'));
 const LeadView = lazy(() => import('./pages/LeadView'));
@@ -29,6 +30,13 @@ const WhatsappCampaignNew = lazy(() => import('./pages/Whatsapp/WhatsappCampaign
 const WhatsappCampaignDetail = lazy(() => import('./pages/Whatsapp/WhatsappCampaignDetail'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Tenants = lazy(() => import('./pages/Tenants'));
+const LeadBotSettings = lazy(() => import('./pages/LeadBot/LeadBotSettings'));
+const LeadBotReview = lazy(() => import('./pages/LeadBot/LeadBotReview'));
+const Properties = lazy(() => import('./pages/Properties/Properties'));
+const PropertyDetail = lazy(() => import('./pages/Properties/PropertyDetail'));
+const BrochureBranding = lazy(() => import('./pages/Properties/BrochureBranding'));
+const OwnerPropertyForm = lazy(() => import('./pages/public/OwnerPropertyForm'));
+const PublicProperty = lazy(() => import('./pages/public/PublicProperty'));
 
 const PageLoader = () => (
   <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', bgcolor: 'background.default' }}>
@@ -64,10 +72,15 @@ function App() {
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/login" element={<Login />} />
+            {/* Public property pages (no login) */}
+            <Route path="/property-form/:token" element={<OwnerPropertyForm />} />
+            <Route path="/p/:slug" element={<PublicProperty mode="open" />} />
+            <Route path="/s/:token" element={<PublicProperty mode="share" />} />
             <Route path="/" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
             <Route path="/property-types" element={<PrivateRoute><PropertyTypes /></PrivateRoute>} />
             <Route path="/property-conditions" element={<PrivateRoute><PropertyConditions /></PrivateRoute>} />
             <Route path="/landmarks" element={<PrivateRoute><Landmarks /></PrivateRoute>} />
+            <Route path="/areas" element={<PrivateRoute><Areas /></PrivateRoute>} />
             <Route path="/leads" element={<PrivateRoute><Leads /></PrivateRoute>} />
             <Route path="/leads/new" element={<PrivateRoute><LeadForm /></PrivateRoute>} />
             <Route path="/leads/edit/:id" element={<PrivateRoute><LeadForm /></PrivateRoute>} />
@@ -88,6 +101,12 @@ function App() {
             <Route path="/whatsapp/campaigns/:id" element={<PrivateRoute><WhatsappCampaignDetail /></PrivateRoute>} />
             <Route path="/notifications" element={<PrivateRoute><Notifications /></PrivateRoute>} />
             <Route path="/tenants" element={<PrivateRoute><Tenants /></PrivateRoute>} />
+            <Route path="/lead-bot/settings" element={<PrivateRoute><LeadBotSettings /></PrivateRoute>} />
+            <Route path="/lead-bot/review" element={<PrivateRoute><LeadBotReview /></PrivateRoute>} />
+            <Route path="/properties" element={<PrivateRoute><Properties /></PrivateRoute>} />
+            <Route path="/properties/new" element={<PrivateRoute><PropertyDetail /></PrivateRoute>} />
+            <Route path="/properties/:id" element={<PrivateRoute><PropertyDetail /></PrivateRoute>} />
+            <Route path="/settings/branding" element={<PrivateRoute><BrochureBranding /></PrivateRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

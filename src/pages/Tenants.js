@@ -33,6 +33,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import PersonAddAlt1OutlinedIcon from '@mui/icons-material/PersonAddAlt1Outlined';
 import Layout from '../components/Layout';
 import { fetchTenants, createTenant, updateTenant, createTenantAdmin } from '../store/slices/tenantSlice';
+import api from '../utils/api';
 import { isSuperAdmin } from '../utils/roles';
 
 const EMPTY_TENANT = {
@@ -43,6 +44,9 @@ const EMPTY_TENANT = {
   waWebhookVerifyToken: '',
   metaApiVersion: '',
   waAccessToken: '',
+  metaAppId: '',
+  metaAppSecret: '',
+  adminWhatsappNumber: '',
   gmailUser: '',
   gmailAppPassword: '',
   notifyEmail: '',
@@ -94,6 +98,13 @@ const Tenants = () => {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  // WhatsApp connection test / webhook subscription results in the editor
+  const [waCheck, setWaCheck] = useState(null);
+  const [waBusy, setWaBusy] = useState('');
+  // Lead Bot switch per business
+  const [botBusy, setBotBusy] = useState('');
+  const [botError, setBotError] = useState(null);
+
   const [userFor, setUserFor] = useState(null);
   const [userForm, setUserForm] = useState(EMPTY_USER);
   const [userError, setUserError] = useState('');
@@ -115,7 +126,32 @@ const Tenants = () => {
     );
   }
 
+  const runWaAction = async (action) => {
+    setWaBusy(action);
+    setWaCheck(null);
+    try {
+      const { data } = await api.post(`/api/tenants/${editing._id}/whatsapp/${action}`);
+      setWaCheck({ action, ...data.data });
+    } catch (err) {
+      setWaCheck({ action, ok: false, error: err.response?.data?.message || err.message });
+    }
+    setWaBusy('');
+  };
+
+  const toggleLeadBot = async (tenant, enabled) => {
+    setBotBusy(tenant._id);
+    setBotError(null);
+    try {
+      await api.put(`/api/tenants/${tenant._id}/lead-bot`, { enabled });
+      dispatch(fetchTenants());
+    } catch (err) {
+      setBotError({ name: tenant.name, errors: err.response?.data?.errors || [err.response?.data?.message || err.message] });
+    }
+    setBotBusy('');
+  };
+
   const openEditor = (tenant) => {
+    setWaCheck(null);
     setEditing(tenant || {});
     setClearSecrets({});
     setFormError('');
@@ -125,6 +161,7 @@ const Tenants = () => {
             ...EMPTY_TENANT,
             ...Object.fromEntries(Object.keys(EMPTY_TENANT).map((k) => [k, tenant[k] ?? EMPTY_TENANT[k]])),
             waAccessToken: '',
+            metaAppSecret: '',
             gmailAppPassword: '',
           }
         : EMPTY_TENANT
@@ -143,7 +180,7 @@ const Tenants = () => {
       return;
     }
     const payload = { ...form, name: form.name.trim() };
-    ['waAccessToken', 'gmailAppPassword'].forEach((k) => {
+    ['waAccessToken', 'metaAppSecret', 'gmailAppPassword'].forEach((k) => {
       if (clearSecrets[k]) payload[k] = null;
       else if (!payload[k]) delete payload[k];
     });
@@ -195,6 +232,14 @@ const Tenants = () => {
         </Box>
 
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        {botError && (
+          <Alert severity="warning" sx={{ mb: 2 }} onClose={() => setBotError(null)}>
+            <Typography variant="body2" fontWeight={600}>The Lead Bot for {botError.name} can't be switched on yet:</Typography>
+            <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+              {botError.errors.map((e) => <li key={e}><Typography variant="body2">{e}</Typography></li>)}
+            </Box>
+          </Alert>
+        )}
 
         {loading && items.length === 0 ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}><CircularProgress /></Box>
@@ -210,6 +255,7 @@ const Tenants = () => {
                   <TableCell align="right">Builders</TableCell>
                   <TableCell align="right">Investors</TableCell>
                   <TableCell>Settings</TableCell>
+                  <TableCell>Lead Bot</TableCell>
                   <TableCell align="right">Actions</TableCell>
                 </TableRow>
               </TableHead>
@@ -233,6 +279,19 @@ const Tenants = () => {
                         <Configured on={t.hasGmailAppPassword && t.gmailUser} label="Email" />
                       </Box>
                     </TableCell>
+                    <TableCell>
+                      <Tooltip title={t.leadBotEnabled ? 'WhatsApp Lead Bot is on' : 'Switch on the WhatsApp Lead Bot (needs WhatsApp settings and an approved intro template)'}>
+                        <span>
+                          <Switch
+                            size="small"
+                            checked={Boolean(t.leadBotEnabled)}
+                            disabled={botBusy === t._id || !t.isActive}
+                            onChange={(e) => toggleLeadBot(t, e.target.checked)}
+                            inputProps={{ 'aria-label': `Lead Bot for ${t.name}` }}
+                          />
+                        </span>
+                      </Tooltip>
+                    </TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                       <Tooltip title="Add admin or agent">
                         <IconButton size="small" color="primary" onClick={() => openUserDialog(t)} aria-label={`Add user to ${t.name}`}>
@@ -249,7 +308,7 @@ const Tenants = () => {
                 ))}
                 {items.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={8} align="center" sx={{ py: 4, color: 'text.secondary' }}>No businesses yet.</TableCell>
+                    <TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>No businesses yet.</TableCell>
                   </TableRow>
                 )}
               </TableBody>
@@ -292,6 +351,45 @@ const Tenants = () => {
               <Grid item xs={12} md={3}>
                 <TextField fullWidth name="metaApiVersion" label="API version" placeholder="v18.0" value={form.metaApiVersion} onChange={handleChange} />
               </Grid>
+              <Grid item xs={12} md={4}>
+                <TextField fullWidth name="metaAppId" label="Meta App ID" value={form.metaAppId} onChange={handleChange}
+                  helperText="App settings → Basic in the Meta app" />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <SecretField
+                  label="Meta App Secret" name="metaAppSecret" value={form.metaAppSecret} onChange={handleChange}
+                  isSet={editing?.hasMetaAppSecret} cleared={clearSecrets.metaAppSecret}
+                  onClear={() => setClearSecrets((c) => ({ ...c, metaAppSecret: true }))}
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <TextField fullWidth name="adminWhatsappNumber" label="Admin WhatsApp number" value={form.adminWhatsappNumber} onChange={handleChange}
+                  helperText="For Lead Bot review alerts (optional)" />
+              </Grid>
+              {editing?._id && (
+                <Grid item xs={12}>
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <Button size="small" variant="outlined" disabled={Boolean(waBusy)} onClick={() => runWaAction('test')}>
+                      {waBusy === 'test' ? <CircularProgress size={16} /> : 'Test WhatsApp connection'}
+                    </Button>
+                    <Button size="small" variant="outlined" disabled={Boolean(waBusy)} onClick={() => runWaAction('subscribe-webhook')}>
+                      {waBusy === 'subscribe-webhook' ? <CircularProgress size={16} /> : 'Connect webhook'}
+                    </Button>
+                    <Typography variant="caption" color="text.secondary">Uses the saved settings: save changes first.</Typography>
+                  </Box>
+                  {waCheck && (
+                    <Alert severity={waCheck.ok ? 'success' : 'error'} sx={{ mt: 1 }}>
+                      {waCheck.ok && waCheck.action === 'test' && (
+                        <>Connected: <b>{waCheck.info?.verified_name || '—'}</b> ({waCheck.info?.display_phone_number || '—'})
+                          {' · '}quality {waCheck.info?.quality_rating || 'unknown'}
+                          {waCheck.info?.name_status ? ` · display name ${waCheck.info.name_status}` : ''}</>
+                      )}
+                      {waCheck.ok && waCheck.action === 'subscribe-webhook' && 'Webhook connected: replies to this number now reach the CRM.'}
+                      {!waCheck.ok && waCheck.error}
+                    </Alert>
+                  )}
+                </Grid>
+              )}
 
               <Grid item xs={12}><Divider textAlign="left"><Typography variant="overline">Email reminders (Gmail)</Typography></Divider></Grid>
               <Grid item xs={12} md={6}>

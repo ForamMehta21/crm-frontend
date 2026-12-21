@@ -26,6 +26,7 @@ import MenuOpenIcon from '@mui/icons-material/MenuOpen';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
+import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
 import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
@@ -38,6 +39,10 @@ import SearchIcon from '@mui/icons-material/Search';
 import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
+import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined';
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
+import HomeWorkOutlinedIcon from '@mui/icons-material/HomeWorkOutlined';
+import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
 import { logout } from '../store/slices/authSlice';
 import ThemeModeToggle from './ThemeModeToggle';
 import NotificationBell from './Notifications/NotificationBell';
@@ -52,6 +57,7 @@ const COLLAPSE_KEY = 'crm-sidebar-collapsed';
 const menuItems = [
   { text: 'Dashboard', icon: <DashboardOutlinedIcon />, path: '/', badge: null },
   { text: 'Leads', icon: <PeopleAltOutlinedIcon />, path: '/leads', badge: 'hot' },
+  { text: 'Properties', icon: <HomeWorkOutlinedIcon />, path: '/properties', badge: null },
   { text: 'Builders', icon: <BusinessOutlinedIcon />, path: '/builders', badge: null },
   { text: 'Investors', icon: <AccountBalanceOutlinedIcon />, path: '/investors', badge: null },
   { text: 'FB Ads Leads', icon: <FacebookOutlinedIcon />, path: '/fb-ads-leads', badge: 'new' },
@@ -63,6 +69,12 @@ const whatsappItems = [
   { text: 'Campaigns', icon: <CampaignOutlinedIcon />, path: '/whatsapp/campaigns', whatsapp: true },
 ];
 
+// WhatsApp Lead Bot screens (admins and the super admin)
+const leadBotItems = [
+  { text: 'Lead Bot', icon: <SmartToyOutlinedIcon />, path: '/lead-bot/settings', whatsapp: true },
+  { text: 'Lead Review', icon: <FactCheckOutlinedIcon />, path: '/lead-bot/review', whatsapp: true },
+];
+
 const getSettingsItems = (isAdmin, superAdmin) => {
   const items = [];
   if (superAdmin) {
@@ -72,9 +84,11 @@ const getSettingsItems = (isAdmin, superAdmin) => {
     { text: 'Property Types', icon: <CategoryOutlinedIcon />, path: '/property-types' },
     { text: 'Property Conditions', icon: <BuildOutlinedIcon />, path: '/property-conditions' },
     { text: 'Landmarks', icon: <LocationOnOutlinedIcon />, path: '/landmarks' },
+    { text: 'Areas', icon: <MapOutlinedIcon />, path: '/areas' },
   );
   if (isAdmin) {
     items.push({ text: 'Users', icon: <ManageAccountsOutlinedIcon />, path: '/users' });
+    items.push({ text: 'Property Page Branding', icon: <PaletteOutlinedIcon />, path: '/settings/branding' });
   }
   return items;
 };
@@ -92,6 +106,8 @@ const subRouteTitles = [
   { pattern: '/users/edit/:id', title: 'Edit User' },
   { pattern: '/whatsapp/campaigns/new', title: 'New Campaign' },
   { pattern: '/whatsapp/campaigns/:id', title: 'Campaign Details' },
+  { pattern: '/properties/new', title: 'New Property' },
+  { pattern: '/properties/:id', title: 'Property' },
 ];
 
 const readCollapsed = () => {
@@ -217,6 +233,7 @@ const Layout = ({ children }) => {
 
   const isAdmin = isAdminLike(admin);
   const settingsItems = useMemo(() => getSettingsItems(isAdmin, superAdmin), [isAdmin, superAdmin]);
+  const waItems = useMemo(() => (isAdmin ? [...whatsappItems, ...leadBotItems] : whatsappItems), [isAdmin]);
 
   // Close the temporary drawer whenever the route changes or the screen grows
   useEffect(() => {
@@ -258,11 +275,11 @@ const Layout = ({ children }) => {
   const currentPageTitle = useMemo(() => {
     const sub = subRouteTitles.find(({ pattern }) => matchPath(pattern, location.pathname));
     if (sub) return sub.title;
-    const all = [...menuItems, ...whatsappItems, ...settingsItems];
+    const all = [...menuItems, ...waItems, ...settingsItems];
     const exact = all.find((item) => item.path === location.pathname);
     if (exact) return exact.text;
     return all.find((item) => item.path !== '/' && location.pathname.startsWith(item.path))?.text || 'Dashboard';
-  }, [settingsItems, location.pathname]);
+  }, [settingsItems, waItems, location.pathname]);
 
   const userInitial = admin?.name?.charAt(0)?.toUpperCase() || 'A';
   // e.g. "Administrator · Goyam Consultancy"
@@ -300,7 +317,7 @@ const Layout = ({ children }) => {
       {/* Navigation */}
       <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', py: 1 }}>
         <NavSection title="Main menu" items={menuItems} rail={isRail} isActive={isActive} onNavigate={navigate} getBadgeColor={getBadgeColor} />
-        <NavSection title="WhatsApp" items={whatsappItems} rail={isRail} isActive={isActive} onNavigate={navigate} getBadgeColor={getBadgeColor} />
+        <NavSection title="WhatsApp" items={waItems} rail={isRail} isActive={isActive} onNavigate={navigate} getBadgeColor={getBadgeColor} />
         <NavSection title="Settings" items={settingsItems} rail={isRail} isActive={isActive} onNavigate={navigate} getBadgeColor={getBadgeColor} />
       </Box>
 

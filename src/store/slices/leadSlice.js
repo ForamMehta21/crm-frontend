@@ -204,6 +204,10 @@ const leadSlice = createSlice({
         if (state.currentLead?._id === action.payload._id) {
           state.currentLead = action.payload;
         }
+        const callIdx = state.todayCalls.findIndex(item => item._id === action.payload._id);
+        if (callIdx !== -1) {
+          state.todayCalls[callIdx] = { ...state.todayCalls[callIdx], ...action.payload };
+        }
       })
       .addCase(deleteLead.fulfilled, (state, action) => {
         state.items = state.items.filter(item => item._id !== action.payload);

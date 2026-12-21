@@ -20,6 +20,7 @@ import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { softBg } from '../../theme/createAppTheme';
 import { buildWaUrl } from '../../utils/whatsapp';
+import { LeadStatusQuickEdit, CallTimeQuickEdit } from '../LeadQuickEdit';
 import {
   fetchNotifications,
   fetchTodayFollowUps,
@@ -167,11 +168,10 @@ const TodayFollowUps = () => {
                     </Typography>
                   </Box>
 
-                  <Chip
-                    label={lead.leadStatus || 'N/A'}
-                    size="small"
-                    sx={{ fontSize: '0.7rem', height: 22, ml: { xs: 6, sm: 0 } }}
-                  />
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: { xs: 6, sm: 0 } }}>
+                    <LeadStatusQuickEdit lead={lead} />
+                    <CallTimeQuickEdit lead={lead} emptyLabel="Set call" />
+                  </Box>
 
                   <Box sx={{ display: 'flex', gap: 0.5, ml: { xs: 'auto', sm: 0 } }}>
                     <Tooltip title={`Call ${lead.phoneNumber}`}>
