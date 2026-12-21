@@ -22,7 +22,7 @@ import { isAdminLike } from '../../utils/roles';
 import { STATUS_META, SOURCE_LABELS, errorText, formatDateTime, propertyApi } from '../../utils/properties';
 
 const EDIT_FIELDS = [
-  'listingType', 'title', 'description', 'price', 'priceNegotiable', 'maintenance', 'deposit', 'propertyTypeId', 'propertyKind', 'bhk',
+  'listingType', 'title', 'description', 'price', 'priceNegotiable', 'priceOnRequest', 'maintenance', 'deposit', 'propertyTypeId', 'propertyKind', 'bhk',
   'carpetArea', 'builtUpArea', 'plotArea', 'areaUnit', 'floor', 'totalFloors', 'facing', 'furnishing', 'propertyConditionId', 'ageYears',
   'possession', 'parking', 'amenities', 'areaId', 'locality', 'landmarkId', 'projectName', 'city', 'address', 'unitNumber',
   'ownership', 'sellTimeline', 'assignedToId', 'publicLinkEnabled', 'inclusions', 'developer', 'reraNumber', 'nearby',
@@ -225,6 +225,7 @@ const PropertyDetail = () => {
               </Box>
               <Typography variant="h5">{property.title || property.suggestedTitle}</Typography>
               <Typography variant="h6" color="primary">{property.priceText}</Typography>
+              {property.priceOnRequest && property.priceText !== property.publicPriceText && <Typography variant="body2" color="text.secondary">Buyers see &quot;Price on request&quot;</Typography>}
               <Typography variant="caption" color="text.secondary">
                 Added {formatDateTime(property.createdAt)}{property.createdBy ? ` by ${property.createdBy.name}` : ''}
                 {property.publishedAt && property.status === 'PUBLISHED' ? ` · published ${formatDateTime(property.publishedAt)}` : ''}

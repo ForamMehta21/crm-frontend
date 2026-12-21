@@ -14,7 +14,7 @@ const ACCEPT = '.pdf,image/jpeg,image/png,image/webp,image/heic,image/heif';
 
 const FIELD_LABELS = {
   listingType: 'Sale or rent', listingCategory: 'Resale or new scheme', title: 'Title', description: 'Description', price: 'Price',
-  priceNegotiable: 'Price negotiable', maintenance: 'Maintenance per month', deposit: 'Deposit', propertyKind: 'Type', bhk: 'BHK',
+  priceNegotiable: 'Price negotiable', priceOnRequest: 'Price on request', maintenance: 'Maintenance per month', deposit: 'Deposit', propertyKind: 'Type', bhk: 'BHK',
   projectName: 'Society or project', carpetArea: 'Carpet area', builtUpArea: 'Built-up area', plotArea: 'Plot area', areaUnit: 'Area unit',
   floor: 'Floor', totalFloors: 'Total floors', facing: 'Facing', furnishing: 'Furnishing', possession: 'Possession', ageYears: 'Age in years',
   parking: 'Parking', areaId: 'Area', locality: 'Locality', city: 'City', address: 'Address (private)', unitNumber: 'Unit number (private)',

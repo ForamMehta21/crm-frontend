@@ -160,6 +160,20 @@ const PropertyFields = ({ value, onChange, options, groups, forOwner = false, ti
                 </ToggleButtonGroup>
               )}
             </Grid>
+            {!forOwner && (
+              <Grid item xs={12}>
+                <ToggleButtonGroup exclusive size="small" color="primary" aria-label="What buyers see for the price" value={v.priceOnRequest ? 'REQUEST' : 'SHOW'}
+                  onChange={(e, x) => x && set('priceOnRequest')(x === 'REQUEST')}>
+                  <ToggleButton value="SHOW">Show price</ToggleButton>
+                  <ToggleButton value="REQUEST">Price on request</ToggleButton>
+                </ToggleButtonGroup>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                  {v.priceOnRequest
+                    ? 'Buyers see "Price on request". The price below is only for your team. Do not write it in the title or description.'
+                    : 'Buyers see the price on the shared page.'}
+                </Typography>
+              </Grid>
+            )}
             <Grid item xs={12} sm={6}>
               <Num
                 label={isScheme ? (isRent ? 'Rent starting from' : 'Starting price') : isRent ? (forOwner ? 'Expected rent per month' : 'Rent per month') : (forOwner ? 'Expected price' : 'Price')}

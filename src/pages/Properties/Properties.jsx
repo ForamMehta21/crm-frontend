@@ -42,6 +42,7 @@ const PropertyCard = ({ p, onOpen }) => {
           <Typography variant="caption" color="text.secondary">{p.code} · {p.listingType === 'RENT' ? 'Rent' : 'Sale'}{p.listingCategory === 'NEW_SCHEME' ? ' · New scheme' : ''}</Typography>
           <Typography variant="subtitle2" sx={{ lineHeight: 1.3 }}>{p.title}</Typography>
           <Typography variant="subtitle1" color="primary" fontWeight={700}>{p.priceText}</Typography>
+          {p.priceOnRequest && p.priceText !== 'Price on request' && <Typography variant="caption" color="text.secondary">Buyers see &quot;Price on request&quot;</Typography>}
           <Box sx={{ mt: 'auto', display: 'flex', gap: 1.5, alignItems: 'center', color: 'text.secondary', flexWrap: 'wrap' }}>
             <Typography variant="caption">{p.ownerLead?.fullName || p.ownerLead?.phoneNumber || 'No owner'}</Typography>
             {p.assignedTo && <Typography variant="caption">· {p.assignedTo.name}</Typography>}

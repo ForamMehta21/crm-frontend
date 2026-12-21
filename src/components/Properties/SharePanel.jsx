@@ -165,7 +165,7 @@ const SharePanel = ({ property, isAdmin }) => {
           {published && p.publicUrl && (
             <>
               <Button variant="outlined" startIcon={<ContentCopyIcon />} onClick={() => copyText(p.publicUrl, setMessage)}>Copy link</Button>
-              <Button color="success" startIcon={<WhatsAppIcon />} href={`https://wa.me/?text=${encodeURIComponent(`${p.title || p.suggestedTitle} · ${p.priceText}\n${p.publicUrl}`)}`} target="_blank" rel="noopener">
+              <Button color="success" startIcon={<WhatsAppIcon />} href={`https://wa.me/?text=${encodeURIComponent(`${p.title || p.suggestedTitle} · ${p.publicPriceText || p.priceText}\n${p.publicUrl}`)}`} target="_blank" rel="noopener">
                 Share on WhatsApp
               </Button>
               <Button startIcon={<OpenInNewIcon />} href={p.publicUrl} target="_blank" rel="noopener">Open page</Button>
