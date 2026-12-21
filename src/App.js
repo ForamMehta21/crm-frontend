@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { Box, CircularProgress } from '@mui/material';
 import { useDispatch, useSelector } from 'react-redux';
 import PrivateRoute from './components/PrivateRoute';
@@ -44,6 +44,13 @@ const PageLoader = () => (
   </Box>
 );
 
+// Shared links (/l/p/..., /l/s/...) belong to the API address, which adds the WhatsApp preview. If one is opened
+// on the frontend address instead, go to the property page rather than the dashboard.
+const SharedLink = ({ to }) => {
+  const { id } = useParams();
+  return <Navigate to={`/${to}/${id}`} replace />;
+};
+
 function App() {
   const dispatch = useDispatch();
   const { admin, isInitialized } = useSelector((state) => state.auth);
@@ -76,6 +83,8 @@ function App() {
             <Route path="/property-form/:token" element={<OwnerPropertyForm />} />
             <Route path="/p/:slug" element={<PublicProperty mode="open" />} />
             <Route path="/s/:token" element={<PublicProperty mode="share" />} />
+            <Route path="/l/p/:id" element={<SharedLink to="p" />} />
+            <Route path="/l/s/:id" element={<SharedLink to="s" />} />
             <Route path="/" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
             <Route path="/property-types" element={<PrivateRoute><PropertyTypes /></PrivateRoute>} />
             <Route path="/property-conditions" element={<PrivateRoute><PropertyConditions /></PrivateRoute>} />
