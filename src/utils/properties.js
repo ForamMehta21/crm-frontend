@@ -145,6 +145,9 @@ export const publicPropertyApi = {
   enquiry: (slug, body) => publicApi.post(`/api/public/p/${slug}/enquiry`, body).then((r) => r.data.data),
   teaser: (token) => publicApi.get(`/api/public/s/${token}`).then((r) => r.data.data),
   unlock: (token, password) => publicApi.post(`/api/public/s/${token}/unlock`, { password }).then((r) => r.data.data),
+  ask: (slug, body) => publicApi.post(`/api/public/p/${slug}/ask`, body).then((r) => r.data.data),
+  shareAsk: (token, body) => publicApi.post(`/api/public/s/${token}/ask`, body).then((r) => r.data.data),
+  shareEvent: (token, body) => publicApi.post(`/api/public/s/${token}/event`, body),
   shareEnquiry: (token, body) => publicApi.post(`/api/public/s/${token}/enquiry`, body).then((r) => r.data.data),
 };
 

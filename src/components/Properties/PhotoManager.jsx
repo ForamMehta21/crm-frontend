@@ -1,6 +1,6 @@
 // Photos, floor plans and private documents of a property: upload, order, cover photo, delete
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Chip, CircularProgress, IconButton, InputBase, Link, Paper, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, IconButton, InputBase, Link, MenuItem, Paper, Select, Tooltip, Typography } from '@mui/material';
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined';
 import StarIcon from '@mui/icons-material/Star';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
@@ -12,7 +12,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { errorText, propertyApi, shrinkImage } from '../../utils/properties';
 
 const KINDS = [
-  { kind: 'PHOTO', title: 'Photos', hint: 'The starred photo is the cover on the property page. Captions are shown under the photos.', accept: 'image/*' },
+  { kind: 'PHOTO', title: 'Photos', hint: 'The starred photo is the cover on the property page. Buyers see the photos grouped by room: choose the room under each photo, or leave it on Auto to use the caption.', accept: 'image/*' },
   { kind: 'FLOOR_PLAN', title: 'Floor plans', hint: 'Shown on the property page.', accept: 'image/*' },
   { kind: 'DOCUMENT', title: 'Private documents', hint: 'Index copy, tax bill, etc. Only your team sees these: never on the public property page.', accept: 'image/*,application/pdf' },
 ];
@@ -31,7 +31,20 @@ const Caption = ({ m, canEdit, onSave }) => {
   );
 };
 
-const Tile = ({ m, index, count, canEdit, busy, onCover, onMove, onDelete, onCaption }) => (
+// Room of a photo. Auto = the room named in the caption
+const RoomSelect = ({ m, rooms, canEdit, busy, onSave }) => {
+  const label = (v) => rooms.find((r) => r.value === v)?.label;
+  if (!canEdit) return m.room || m.guessedRoom ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 1, pb: 0.5 }}>{label(m.room || m.guessedRoom)}</Typography> : null;
+  return (
+    <Select fullWidth variant="standard" disableUnderline displayEmpty value={m.room || ''} disabled={busy} onChange={(e) => onSave(e.target.value)}
+      inputProps={{ 'aria-label': 'Room' }} sx={{ px: 1, fontSize: 13, color: m.room ? 'text.primary' : 'text.secondary' }}>
+      <MenuItem value="">Auto{m.guessedRoom ? `: ${label(m.guessedRoom)}` : ''}</MenuItem>
+      {rooms.map((r) => <MenuItem key={r.value} value={r.value}>{r.label}</MenuItem>)}
+    </Select>
+  );
+};
+
+const Tile = ({ m, index, count, rooms, canEdit, busy, onCover, onMove, onDelete, onCaption, onRoom }) => (
   <Paper variant="outlined" sx={{ position: 'relative', overflow: 'hidden', borderRadius: 2 }}>
     {m.mimeType === 'application/pdf' ? (
       <Link href={m.url} target="_blank" rel="noopener" underline="none" sx={{ display: 'grid', placeItems: 'center', height: 130, color: 'text.secondary', bgcolor: 'action.hover' }}>
@@ -44,6 +57,7 @@ const Tile = ({ m, index, count, canEdit, busy, onCover, onMove, onDelete, onCap
       <Link href={m.url} target="_blank" rel="noopener"><Box component="img" src={m.thumbUrl || m.url} alt={m.fileName || ''} loading="lazy" sx={{ display: 'block', width: '100%', height: 130, objectFit: 'cover' }} /></Link>
     )}
     {m.kind !== 'DOCUMENT' && <Caption m={m} canEdit={canEdit} onSave={onCaption} />}
+    {m.kind === 'PHOTO' && rooms.length > 0 && <RoomSelect m={m} rooms={rooms} canEdit={canEdit} busy={busy} onSave={onRoom} />}
     {m.uploadedBy === 'OWNER' && <Chip size="small" label="Owner" sx={{ position: 'absolute', top: 6, left: 6, height: 20, fontSize: 11 }} />}
     {canEdit && (
       <Box sx={{ display: 'flex', alignItems: 'center', px: 0.5, bgcolor: 'background.paper' }}>
@@ -65,7 +79,7 @@ const Tile = ({ m, index, count, canEdit, busy, onCover, onMove, onDelete, onCap
   </Paper>
 );
 
-const PhotoManager = ({ property, canEdit, onChange }) => {
+const PhotoManager = ({ property, rooms = [], canEdit, onChange }) => {
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState(null);
   const inputs = useRef({});
@@ -128,10 +142,11 @@ const PhotoManager = ({ property, canEdit, onChange }) => {
             ) : (
               <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 1.5 }}>
                 {items.map((m, i) => (
-                  <Tile key={m._id} m={m} index={i} count={items.length} canEdit={canEdit} busy={Boolean(busy)}
+                  <Tile key={m._id} m={m} index={i} count={items.length} rooms={rooms} canEdit={canEdit} busy={Boolean(busy)}
                     onCover={() => run('cover', async () => onChange(await propertyApi.arrange(property._id, { coverId: m._id })))}
                     onMove={(dir) => move(kind, i, dir)}
                     onCaption={(text) => run('caption', async () => onChange(await propertyApi.arrange(property._id, { captions: { [m._id]: text } })))}
+                    onRoom={(room) => run('room', async () => onChange(await propertyApi.arrange(property._id, { rooms: { [m._id]: room } })))}
                     onDelete={() => { if (window.confirm('Delete this file?')) run('del', async () => onChange(await propertyApi.removeMedia(property._id, m._id))); }} />
                 ))}
               </Box>

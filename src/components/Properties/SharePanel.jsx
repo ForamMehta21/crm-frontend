@@ -15,6 +15,9 @@ const EXPIRY = [
   [1 / 24, '1 hour'], [1, '1 day'], [3, '3 days'], [7, '7 days'], [14, '14 days'], [30, '30 days'],
 ];
 
+// Shown in green: signs of a serious buyer
+const STRONG_INTEREST = ['SAVED', 'QUESTION', 'WHATSAPP', 'CALL'];
+
 const copyText = async (text, setMessage) => {
   try {
     await navigator.clipboard.writeText(text);
@@ -51,7 +54,7 @@ const NewShareDialog = ({ property, open, onClose, onMade }) => {
       <DialogTitle>Share privately</DialogTitle>
       <DialogContent dividers>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          The person gets their own link. It opens straight to the property page, no login or password needed. You see when they open it,
+          The person gets their own link. It opens straight to the property page, no login or password needed. You see when they open it and what they looked at (the page tells them this),
           and the link stops working at the expiry time or when you cancel it. Their enquiry comes into the CRM as a buyer lead.
         </Typography>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -188,7 +191,7 @@ const SharePanel = ({ property, isAdmin }) => {
           <Button variant="contained" disabled={!published} onClick={() => setOpen(true)}>Share privately</Button>
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          One link per person, with an expiry. It opens without login or password (you can add a password if needed). You see when they open it, and can cancel it at any time.
+          One link per person, with an expiry. It opens without login or password (you can add a password if needed). You see when they open it and what they looked at, and can cancel it at any time.
         </Typography>
         {!shares ? <CircularProgress size={22} /> : shares.length === 0 ? (
           <Typography variant="body2" color="text.secondary">Not shared privately yet.</Typography>
@@ -217,6 +220,11 @@ const SharePanel = ({ property, isAdmin }) => {
                           {s.hasPassword && <Tooltip title="Needs a password"><LockOutlinedIcon sx={{ fontSize: 15, color: 'text.secondary' }} /></Tooltip>}
                         </Typography>
                         <Typography variant="caption" color="text.secondary">{s.recipientPhone || ''}</Typography>
+                        {s.interest?.length > 0 && (
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5, maxWidth: 420 }}>
+                            {s.interest.map((x) => <Chip key={x.event} size="small" variant="outlined" color={STRONG_INTEREST.includes(x.event) ? 'success' : 'default'} label={x.visits > 1 ? `${x.label} × ${x.visits}` : x.label} />)}
+                          </Box>
+                        )}
                       </TableCell>
                       <TableCell><Chip size="small" color={st.color} label={st.label} /></TableCell>
                       <TableCell>{s.viewCount}{s.maxViews ? `/${s.maxViews}` : ''}</TableCell>

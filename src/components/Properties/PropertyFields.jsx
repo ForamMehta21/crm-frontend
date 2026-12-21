@@ -209,6 +209,7 @@ const PropertyFields = ({ value, onChange, options, groups, forOwner = false, ti
             {titles && <GroupTitle>New scheme details</GroupTitle>}
             <Grid item xs={12} sm={6}><Text label="Developer / builder" value={v.developer} onChange={set('developer')} /></Grid>
             <Grid item xs={12} sm={6}><Text label="RERA number" value={v.reraNumber} onChange={set('reraNumber')} /></Grid>
+            <Grid item xs={12}><Text label="RERA page link (optional)" value={v.reraUrl} onChange={set('reraUrl')} placeholder="https://gujrera.gujarat.gov.in/…" helperText="The project's own page on the official RERA website. Buyers see it as a QR code." inputProps={{ maxLength: 500, inputMode: 'url' }} /></Grid>
             <Grid item xs={12} sm={4}><Text label="Possession" value={v.possessionDate} onChange={set('possessionDate')} placeholder="e.g. Dec 2028" inputProps={{ maxLength: 40 }} /></Grid>
             <Grid item xs={6} sm={4}><Num label="Towers / blocks" value={v.totalTowers} onChange={set('totalTowers')} /></Grid>
             <Grid item xs={6} sm={4}><Num label="Total units" value={v.totalUnits} onChange={set('totalUnits')} /></Grid>

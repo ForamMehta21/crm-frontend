@@ -25,7 +25,7 @@ const EDIT_FIELDS = [
   'listingType', 'title', 'description', 'price', 'priceNegotiable', 'priceOnRequest', 'maintenance', 'deposit', 'propertyTypeId', 'propertyKind', 'bhk',
   'carpetArea', 'builtUpArea', 'plotArea', 'areaUnit', 'floor', 'totalFloors', 'facing', 'furnishing', 'propertyConditionId', 'ageYears',
   'possession', 'parking', 'amenities', 'areaId', 'locality', 'projectName', 'city', 'address', 'unitNumber',
-  'ownership', 'sellTimeline', 'assignedToId', 'publicLinkEnabled', 'inclusions', 'developer', 'reraNumber', 'nearby',
+  'ownership', 'sellTimeline', 'assignedToId', 'publicLinkEnabled', 'inclusions', 'developer', 'reraNumber', 'reraUrl', 'nearby',
   'listingCategory', 'possessionDate', 'totalTowers', 'totalUnits', 'unitPlans', 'schemeOffer',
 ];
 const LIST_FIELDS = ['amenities', 'inclusions', 'nearby', 'unitPlans'];
@@ -271,7 +271,7 @@ const PropertyDetail = () => {
               <Tab value="activity" label="Activity" />
             </Tabs>
             {tab === 'details' && detailsForm}
-            {tab === 'photos' && <PhotoManager property={property} canEdit={!locked} onChange={apply} />}
+            {tab === 'photos' && <PhotoManager property={property} rooms={options.rooms} canEdit={!locked} onChange={apply} />}
             {tab === 'owner' && <OwnerPanel property={property} canEdit={!locked} onChange={apply} />}
             {tab === 'share' && <SharePanel property={property} isAdmin={isAdmin} />}
             {tab === 'activity' && <ActivityList id={property._id} />}

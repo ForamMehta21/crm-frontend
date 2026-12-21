@@ -1,10 +1,10 @@
 // Branding of the current business on the public property pages: logo, colour, contact, tagline and footer line
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Container, Grid, Paper, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Container, FormControlLabel, Grid, Paper, Switch, TextField, Typography } from '@mui/material';
 import Layout from '../../components/Layout';
 import { errorText, propertyApi } from '../../utils/properties';
 
-const FIELDS = ['brandColor', 'brochurePhone', 'brochureEmail', 'brochureAddress', 'brochureFooter', 'brochureTagline'];
+const FIELDS = ['brandColor', 'brochurePhone', 'brochureEmail', 'brochureAddress', 'brochureFooter', 'brochureTagline', 'pageChatEnabled'];
 
 const BrochureBranding = () => {
   const [data, setData] = useState(null);
@@ -15,7 +15,7 @@ const BrochureBranding = () => {
 
   const apply = (d) => {
     setData(d);
-    setForm({ brandColor: d.brandColor || '', brochurePhone: d.phone || '', brochureEmail: d.email || '', brochureAddress: d.address || '', brochureFooter: d.footer || '', brochureTagline: d.tagline || '' });
+    setForm({ brandColor: d.brandColor || '', brochurePhone: d.phone || '', brochureEmail: d.email || '', brochureAddress: d.address || '', brochureFooter: d.footer || '', brochureTagline: d.tagline || '', pageChatEnabled: d.pageChatEnabled !== false });
   };
 
   useEffect(() => {
@@ -71,6 +71,13 @@ const BrochureBranding = () => {
                   <Grid item xs={12} sm={6}><TextField fullWidth size="small" label="Office address" value={form.brochureAddress} onChange={set('brochureAddress')} /></Grid>
                   <Grid item xs={12}><TextField fullWidth size="small" label="Tagline" value={form.brochureTagline} onChange={set('brochureTagline')} placeholder="e.g. A Place of Trust" inputProps={{ maxLength: 60 }} /></Grid>
                   <Grid item xs={12}><TextField fullWidth size="small" label="Footer line" value={form.brochureFooter} onChange={set('brochureFooter')} placeholder="e.g. RERA reg. no. … · Prices subject to change" /></Grid>
+                  <Grid item xs={12}>
+                    <FormControlLabel control={<Switch checked={form.pageChatEnabled !== false} onChange={(e) => setForm({ ...form, pageChatEnabled: e.target.checked })} />}
+                      label={'"Ask about this home": AI answers buyers\' questions on property pages'} />
+                    <Typography variant="caption" color="text.secondary" display="block">
+                      Uses the AI key in Lead Bot settings and at most 70% of its monthly AI limit. It only knows what the page shows. Without a key, buyers do not see it.
+                    </Typography>
+                  </Grid>
                 </Grid>
                 <Button sx={{ mt: 2 }} variant="contained" disabled={busy === 'save'} onClick={() => run('save', () => propertyApi.saveBranding(Object.fromEntries(FIELDS.map((k) => [k, form[k]]))), 'Saved. Property pages now use these details.')}>
                   {busy === 'save' ? <CircularProgress size={20} color="inherit" /> : 'Save'}

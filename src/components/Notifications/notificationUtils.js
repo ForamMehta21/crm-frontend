@@ -7,6 +7,7 @@ import HomeWorkOutlinedIcon from '@mui/icons-material/HomeWorkOutlined';
 import MarkEmailUnreadOutlinedIcon from '@mui/icons-material/MarkEmailUnreadOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined';
+import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
 
 export const TYPE_META = {
   daily_followup: { icon: EventAvailableOutlinedIcon, tone: 'primary', label: 'Daily follow-ups' },
@@ -18,6 +19,7 @@ export const TYPE_META = {
   property_submitted: { icon: HomeWorkOutlinedIcon, tone: 'warning', label: 'Property to review' },
   property_enquiry: { icon: MarkEmailUnreadOutlinedIcon, tone: 'success', label: 'Property enquiry' },
   property_share_opened: { icon: VisibilityOutlinedIcon, tone: 'info', label: 'Shared property opened' },
+  property_question: { icon: HelpOutlineOutlinedIcon, tone: 'info', label: 'Question about a property' },
 };
 
 export const typeMeta = (type) => TYPE_META[type] || TYPE_META.daily_followup;
