@@ -44,8 +44,8 @@ const PageLoader = () => (
   </Box>
 );
 
-// Shared links (/l/p/..., /l/s/...) belong to the API address, which adds the WhatsApp preview. If one is opened
-// on the frontend address instead, go to the property page rather than the dashboard.
+// Shared links (/l/p/..., /l/s/...) are normally passed to the API by vercel.json, for the WhatsApp preview.
+// Where that rule is missing (e.g. local development), go straight to the property page.
 const SharedLink = ({ to }) => {
   const { id } = useParams();
   return <Navigate to={`/${to}/${id}`} replace />;

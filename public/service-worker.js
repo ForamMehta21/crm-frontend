@@ -61,6 +61,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/l/')) return; // share links: answered by the API, never cached as the app page
 
   if (request.mode === 'navigate') {
     event.respondWith(
