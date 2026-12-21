@@ -41,7 +41,7 @@ import {
 } from '../store/slices/leadSlice';
 import { fetchPropertyTypes } from '../store/slices/propertyTypeSlice';
 import { fetchPropertyConditions } from '../store/slices/propertyConditionSlice';
-import { fetchLandmarks } from '../store/slices/landmarkSlice';
+import { fetchAreas } from '../store/slices/areaSlice';
 import {
   LEAD_TYPES as leadTypes,
   LEAD_STATUSES as leadStatuses,
@@ -91,7 +91,7 @@ const LeadForm = () => {
   const { currentLead, currentLeadLoading } = useSelector((state) => state.leads);
   const { items: propertyTypes } = useSelector((state) => state.propertyTypes);
   const { items: propertyConditions } = useSelector((state) => state.propertyConditions);
-  const { items: landmarks } = useSelector((state) => state.landmarks);
+  const { items: areas } = useSelector((state) => state.areas);
   const { admin } = useSelector((state) => state.auth);
 
   const isEditMode = Boolean(id);
@@ -102,7 +102,7 @@ const LeadForm = () => {
   useEffect(() => {
     dispatch(fetchPropertyTypes());
     dispatch(fetchPropertyConditions());
-    dispatch(fetchLandmarks({}));
+    dispatch(fetchAreas());
     if (isEditMode) {
       // Always fetch the full lead with comments when editing
       dispatch(fetchLeadById(id));
@@ -122,7 +122,7 @@ const LeadForm = () => {
       propertyCategory: [],   // multiselect — array of IDs
       propertyCondition: '',
       preferredLocation: '',
-      landmark: '',
+      area: '',
       leadStatus: 'New',
       remarks: '',
       nextCallDate: null,
@@ -168,7 +168,7 @@ const LeadForm = () => {
           : (currentLead.propertyCategory ? [currentLead.propertyCategory] : []),
         propertyCondition: currentLead.propertyCondition?._id || '',
         preferredLocation: currentLead.preferredLocation || '',
-        landmark: currentLead.landmark?._id || '',
+        area: currentLead.area?._id || '',
         leadStatus: currentLead.leadStatus || 'New',
         remarks: currentLead.remarks || '',
         nextCallDate: currentLead.nextCallDate ? dayjs(currentLead.nextCallDate) : null,
@@ -388,12 +388,12 @@ const LeadForm = () => {
               <Grid item xs={12} sm={6}>
                 <Autocomplete
                   fullWidth
-                  options={landmarks}
+                  options={areas}
                   getOptionLabel={(option) => option.name ? `${option.name} - ${option.city}` : ''}
-                  value={landmarks.find(l => l._id === formik.values.landmark) || null}
-                  onChange={(_, newValue) => formik.setFieldValue('landmark', newValue?._id || '')}
+                  value={areas.find(a => a._id === formik.values.area) || null}
+                  onChange={(_, newValue) => formik.setFieldValue('area', newValue?._id || '')}
                   renderInput={(params) => (
-                    <TextField {...params} margin="normal" label="Landmark (Optional)" />
+                    <TextField {...params} margin="normal" label="Area (Optional)" />
                   )}
                   ListboxProps={{ style: { maxHeight: 200 } }}
                 />

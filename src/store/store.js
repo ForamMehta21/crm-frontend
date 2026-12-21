@@ -5,7 +5,6 @@ import { combineReducers } from '@reduxjs/toolkit';
 import authReducer from './slices/authSlice';
 import propertyTypeReducer from './slices/propertyTypeSlice';
 import propertyConditionReducer from './slices/propertyConditionSlice';
-import landmarkReducer from './slices/landmarkSlice';
 import areaReducer from './slices/areaSlice';
 import leadReducer from './slices/leadSlice';
 import leadImportExportReducer from './slices/leadImportExportSlice';
@@ -60,7 +59,6 @@ const rootReducer = combineReducers({
   auth: persistReducer(authPersistConfig, authReducer),
   propertyTypes: propertyTypeReducer,
   propertyConditions: propertyConditionReducer,
-  landmarks: landmarkReducer,
   areas: areaReducer,
   leads: leadReducer,
   leadImportExport: leadImportExportReducer,

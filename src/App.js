@@ -12,7 +12,6 @@ const Login = lazy(() => import('./pages/Login'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const PropertyTypes = lazy(() => import('./pages/PropertyTypes'));
 const PropertyConditions = lazy(() => import('./pages/PropertyConditions'));
-const Landmarks = lazy(() => import('./pages/Landmarks'));
 const Areas = lazy(() => import('./pages/Areas'));
 const Leads = lazy(() => import('./pages/Leads'));
 const LeadForm = lazy(() => import('./pages/LeadForm'));
@@ -88,7 +87,7 @@ function App() {
             <Route path="/" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
             <Route path="/property-types" element={<PrivateRoute><PropertyTypes /></PrivateRoute>} />
             <Route path="/property-conditions" element={<PrivateRoute><PropertyConditions /></PrivateRoute>} />
-            <Route path="/landmarks" element={<PrivateRoute><Landmarks /></PrivateRoute>} />
+            <Route path="/landmarks" element={<Navigate to="/areas" replace />} />
             <Route path="/areas" element={<PrivateRoute><Areas /></PrivateRoute>} />
             <Route path="/leads" element={<PrivateRoute><Leads /></PrivateRoute>} />
             <Route path="/leads/new" element={<PrivateRoute><LeadForm /></PrivateRoute>} />

@@ -135,9 +135,9 @@ const LeadImport = ({ open, onClose, onImportComplete }) => {
                 Created Property Conditions: {importResults.newRecordsCreated.propertyConditions.join(', ')}
               </Typography>
             )}
-            {importResults.newRecordsCreated.landmarks.length > 0 && (
+            {importResults.newRecordsCreated.areas.length > 0 && (
               <Typography variant="body2">
-                Created Landmarks: {importResults.newRecordsCreated.landmarks.join(', ')}
+                Created Areas: {importResults.newRecordsCreated.areas.join(', ')}
               </Typography>
             )}
           </Alert>
@@ -222,9 +222,9 @@ const LeadImport = ({ open, onClose, onImportComplete }) => {
                     Property Conditions: {validationResults.newRecordsToCreate.propertyConditions.join(', ')}
                   </Typography>
                 )}
-                {validationResults.newRecordsToCreate.landmarks.length > 0 && (
+                {validationResults.newRecordsToCreate.areas.length > 0 && (
                   <Typography variant="body2">
-                    Landmarks: {validationResults.newRecordsToCreate.landmarks.join(', ')}
+                    Areas: {validationResults.newRecordsToCreate.areas.join(', ')}
                   </Typography>
                 )}
               </Alert>

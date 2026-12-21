@@ -25,7 +25,6 @@ import MenuIcon from '@mui/icons-material/Menu';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined';
-import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
@@ -83,7 +82,6 @@ const getSettingsItems = (isAdmin, superAdmin) => {
   items.push(
     { text: 'Property Types', icon: <CategoryOutlinedIcon />, path: '/property-types' },
     { text: 'Property Conditions', icon: <BuildOutlinedIcon />, path: '/property-conditions' },
-    { text: 'Landmarks', icon: <LocationOnOutlinedIcon />, path: '/landmarks' },
     { text: 'Areas', icon: <MapOutlinedIcon />, path: '/areas' },
   );
   if (isAdmin) {

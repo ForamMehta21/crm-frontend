@@ -83,7 +83,7 @@ const LeadView = () => {
   const {
     leadType, fullName, phoneNumber, email, budget, ref,
     propertyType, propertyCategory, propertyCondition, preferredLocation,
-    landmark, leadStatus, remarks, nextCallDate, purposeOfBuying,
+    area, leadStatus, remarks, nextCallDate, purposeOfBuying,
     propertyPreference, ageOfProperty, timelineToBuy, comments, createdAt
   } = currentLead;
 
@@ -154,7 +154,7 @@ const LeadView = () => {
               </Box>
               <InfoRow label="Property Condition" value={propertyCondition?.name} />
               <InfoRow label="Preferred Location" value={preferredLocation} />
-              <InfoRow label="Landmark" value={landmark?.name ? `${landmark.name} - ${landmark.city}` : ''} />
+              <InfoRow label="Area" value={area?.name ? `${area.name} - ${area.city}` : ''} />
               <InfoRow label="Property Preference" value={propertyPreference} />
               <InfoRow label="Age of Property" value={ageOfProperty} />
               <InfoRow label="Timeline to Buy" value={timelineToBuy} />

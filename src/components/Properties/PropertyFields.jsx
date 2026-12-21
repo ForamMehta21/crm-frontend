@@ -293,11 +293,6 @@ const PropertyFields = ({ value, onChange, options, groups, forOwner = false, ti
                 <Text label="Area not in the list? Type it" value={v.locality} onChange={set('locality')} />
               </Grid>
             )}
-            {!forOwner && (options?.landmarks || []).length > 0 && (
-              <Grid item xs={12} sm={6}>
-                <Select label="Landmark" value={v.landmarkId} onChange={set('landmarkId')} items={options.landmarks.map((l) => [l._id, `${l.name}${l.area ? ` (${l.area})` : ''}`])} />
-              </Grid>
-            )}
             <Grid item xs={12} sm={6}><Text label="City" value={v.city} onChange={set('city')} /></Grid>
             <Grid item xs={12} sm={4}><Text label="Flat / unit number" value={v.unitNumber} onChange={set('unitNumber')} helperText="Private" /></Grid>
             <Grid item xs={12} sm={8}>

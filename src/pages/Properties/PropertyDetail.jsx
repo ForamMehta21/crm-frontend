@@ -24,7 +24,7 @@ import { STATUS_META, SOURCE_LABELS, errorText, formatDateTime, propertyApi } fr
 const EDIT_FIELDS = [
   'listingType', 'title', 'description', 'price', 'priceNegotiable', 'priceOnRequest', 'maintenance', 'deposit', 'propertyTypeId', 'propertyKind', 'bhk',
   'carpetArea', 'builtUpArea', 'plotArea', 'areaUnit', 'floor', 'totalFloors', 'facing', 'furnishing', 'propertyConditionId', 'ageYears',
-  'possession', 'parking', 'amenities', 'areaId', 'locality', 'landmarkId', 'projectName', 'city', 'address', 'unitNumber',
+  'possession', 'parking', 'amenities', 'areaId', 'locality', 'projectName', 'city', 'address', 'unitNumber',
   'ownership', 'sellTimeline', 'assignedToId', 'publicLinkEnabled', 'inclusions', 'developer', 'reraNumber', 'nearby',
   'listingCategory', 'possessionDate', 'totalTowers', 'totalUnits', 'unitPlans', 'schemeOffer',
 ];

@@ -223,7 +223,7 @@ const Tenants = () => {
             <Typography variant="h4">Businesses</Typography>
             <Typography variant="body2" color="text.secondary">
               Each business sees only its own leads, builders, investors, users and WhatsApp campaigns.
-              Property types, conditions and landmarks are shared.
+              Property types, conditions and areas are shared.
             </Typography>
           </Box>
           <Button variant="contained" startIcon={<AddIcon />} onClick={() => openEditor(null)}>
