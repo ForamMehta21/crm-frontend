@@ -1,11 +1,23 @@
 import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
 import PhoneInTalkOutlinedIcon from '@mui/icons-material/PhoneInTalkOutlined';
 import AlarmOutlinedIcon from '@mui/icons-material/AlarmOutlined';
+import LocalFireDepartmentOutlinedIcon from '@mui/icons-material/LocalFireDepartmentOutlined';
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
+import HomeWorkOutlinedIcon from '@mui/icons-material/HomeWorkOutlined';
+import MarkEmailUnreadOutlinedIcon from '@mui/icons-material/MarkEmailUnreadOutlined';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined';
 
 export const TYPE_META = {
   daily_followup: { icon: EventAvailableOutlinedIcon, tone: 'primary', label: 'Daily follow-ups' },
   call_today: { icon: PhoneInTalkOutlinedIcon, tone: 'info', label: 'Calls today' },
   call_reminder: { icon: AlarmOutlinedIcon, tone: 'warning', label: 'Call reminder' },
+  lead_bot_important: { icon: LocalFireDepartmentOutlinedIcon, tone: 'error', label: 'Important lead (WhatsApp bot)' },
+  lead_bot_review: { icon: FactCheckOutlinedIcon, tone: 'warning', label: 'Lead needs review' },
+  lead_bot_alert: { icon: SmartToyOutlinedIcon, tone: 'info', label: 'Lead Bot' },
+  property_submitted: { icon: HomeWorkOutlinedIcon, tone: 'warning', label: 'Property to review' },
+  property_enquiry: { icon: MarkEmailUnreadOutlinedIcon, tone: 'success', label: 'Property enquiry' },
+  property_share_opened: { icon: VisibilityOutlinedIcon, tone: 'info', label: 'Shared property opened' },
 };
 
 export const typeMeta = (type) => TYPE_META[type] || TYPE_META.daily_followup;
@@ -24,9 +36,12 @@ export const timeAgo = (iso) => {
 
 // Where a notification takes you: a single lead opens that lead, a list opens the notifications page
 export const notificationTarget = (n) => {
+  if (n.link) return n.link;
   const leads = (n.leads || []).filter(Boolean);
   if (leads.length === 1) return `/leads/view/${leads[0]._id || leads[0]}`;
   if (n.type === 'daily_followup' || n.type === 'call_today') return '/';
+  if (n.type === 'lead_bot_review') return '/lead-bot/review';
+  if (n.type === 'lead_bot_alert') return '/lead-bot/settings';
   return '/notifications';
 };
 

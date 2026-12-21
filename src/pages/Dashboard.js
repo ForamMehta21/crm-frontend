@@ -19,7 +19,6 @@ import {
   TableRow,
   Paper,
   Skeleton,
-  Tooltip,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -38,7 +37,7 @@ import { softBg } from '../theme/createAppTheme';
 import { fetchLeadStats, fetchTodayCalls } from '../store/slices/leadSlice';
 import { buildWaUrl } from '../utils/whatsapp';
 import TodayFollowUps from '../components/Notifications/TodayFollowUps';
-import { formatCallTime } from '../components/Notifications/notificationUtils';
+import { LeadStatusQuickEdit, CallTimeQuickEdit } from '../components/LeadQuickEdit';
 import { isAdminLike } from '../utils/roles';
 
 const FunnelCard = memo(({ title, subtitle, count, tone, icon: Icon, onClick, trend }) => (
@@ -436,18 +435,10 @@ const Dashboard = () => {
                         </Box>
                       </TableCell>
                       <TableCell data-label="Status">
-                        <Chip
-                          label={lead.leadStatus || 'N/A'}
-                          size="small"
-                          sx={{ fontSize: '0.7rem', height: 22 }}
-                        />
+                        <LeadStatusQuickEdit lead={lead} />
                       </TableCell>
                       <TableCell data-label="Call Time">
-                        <Tooltip title={new Date(lead.nextCallDate).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}>
-                          <Typography variant="body2" className="tabular-nums" sx={{ color: 'info.main', fontWeight: 600 }}>
-                            {formatCallTime(lead.nextCallDate)}
-                          </Typography>
-                        </Tooltip>
+                        <CallTimeQuickEdit lead={lead} />
                       </TableCell>
                       <TableCell data-label="Assigned To" sx={{ color: 'text.secondary' }}>{lead.assignedTo?.name || 'Unassigned'}</TableCell>
                     </TableRow>

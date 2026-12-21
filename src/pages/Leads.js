@@ -28,6 +28,8 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
@@ -39,7 +41,11 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import TodayIcon from '@mui/icons-material/Today';
+import TableRowsIcon from '@mui/icons-material/TableRows';
+import ViewKanbanIcon from '@mui/icons-material/ViewKanban';
+import LeadKanban from '../components/LeadKanban';
 import Layout from '../components/Layout';
+import { QUAL_STATUS, statusMeta } from '../utils/leadBot';
 import LeadImport from '../components/LeadImport';
 import {
   fetchLeads,
@@ -84,6 +90,13 @@ const Leads = () => {
   const [importOpen, setImportOpen] = useState(false);
   const [snack, setSnack] = useState({ open: false, message: '', severity: 'success' });
   const [dateDialog, setDateDialog] = useState({ open: false, leadId: null, value: '' });
+  const [view, setView] = useState(() => localStorage.getItem('leadsView') || 'table');
+
+  const handleViewChange = (_, next) => {
+    if (!next) return;
+    setView(next);
+    localStorage.setItem('leadsView', next);
+  };
 
   // Read ?status and ?type from URL (set by Dashboard card clicks)
   const queryParams = new URLSearchParams(location.search);
@@ -94,6 +107,7 @@ const Leads = () => {
     leadType: urlType,
 
     leadStatus: urlStatus,
+    qualificationStatus: '',
     search: '',
     page: 1,
     limit: 10,
@@ -102,8 +116,8 @@ const Leads = () => {
   });
 
   useEffect(() => {
-    dispatch(fetchLeads(filters));
-  }, [dispatch, filters]);
+    if (view === 'table') dispatch(fetchLeads(filters));
+  }, [dispatch, filters, view]);
 
   const handleDelete = (id) => {
     if (window.confirm('Are you sure you want to delete this lead?')) {
@@ -182,7 +196,21 @@ const Leads = () => {
           <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.875rem' } }}>
             Leads Management
           </Typography>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+            <ToggleButtonGroup
+              size="small"
+              exclusive
+              value={view}
+              onChange={handleViewChange}
+              aria-label="Leads view"
+            >
+              <ToggleButton value="table" aria-label="Table view" sx={{ px: 1.25, py: 0.5, gap: 0.5, textTransform: 'none' }}>
+                <TableRowsIcon fontSize="small" /> Table
+              </ToggleButton>
+              <ToggleButton value="board" aria-label="Board view" sx={{ px: 1.25, py: 0.5, gap: 0.5, textTransform: 'none' }}>
+                <ViewKanbanIcon fontSize="small" /> Board
+              </ToggleButton>
+            </ToggleButtonGroup>
             {isAdmin && (
               <Button
                 variant="outlined"
@@ -258,7 +286,7 @@ const Leads = () => {
               </TextField>
             </Grid>
 
-            <Grid item xs={12} sm={6} md={2}>
+            {view === 'table' && <Grid item xs={12} sm={6} md={2}>
               <TextField
                 fullWidth
                 select
@@ -273,8 +301,25 @@ const Leads = () => {
                   <MenuItem key={status} value={status}>{status}</MenuItem>
                 ))}
               </TextField>
+            </Grid>}
+            <Grid item xs={12} sm={6} md={2}>
+              <TextField
+                fullWidth
+                select
+                size="small"
+                name="qualificationStatus"
+                label="WhatsApp bot"
+                value={filters.qualificationStatus}
+                onChange={handleFilterChange}
+              >
+                <MenuItem value="">All</MenuItem>
+                {Object.keys(QUAL_STATUS).map((k) => (
+                  <MenuItem key={k} value={k}>{QUAL_STATUS[k].emoji} {QUAL_STATUS[k].label}</MenuItem>
+                ))}
+                <MenuItem value="NONE">Not asked yet</MenuItem>
+              </TextField>
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
+            {view === 'table' && <Grid item xs={12} sm={6} md={1}>
               <Button
                 fullWidth
                 variant="outlined"
@@ -283,11 +328,13 @@ const Leads = () => {
               >
                 Search
               </Button>
-            </Grid>
+            </Grid>}
           </Grid>
         </Paper>
 
-        {loading ? (
+        {view === 'board' ? (
+          <LeadKanban filters={filters} isAdmin={isAdmin} showBusiness={showBusiness} />
+        ) : loading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
             <CircularProgress />
           </Box>
@@ -404,6 +451,17 @@ const Leads = () => {
                           size="small"
                           color={statusColors[item.leadStatus] || 'default'}
                         />
+                        {item.qualificationStatus && (
+                          <Tooltip title={`WhatsApp bot: ${statusMeta(item.qualificationStatus).label}${item.qualificationScore !== undefined ? ` (score ${item.qualificationScore}/100)` : ''}`}>
+                            <Chip
+                              sx={{ ml: 0.5 }}
+                              size="small"
+                              variant="outlined"
+                              color={statusMeta(item.qualificationStatus).color}
+                              label={`${statusMeta(item.qualificationStatus).emoji} ${item.qualificationScore ?? ''}`.trim()}
+                            />
+                          </Tooltip>
+                        )}
                       </TableCell>
                       <TableCell data-label="Created At">
                         <Tooltip title={new Date(item.createdAt).toLocaleString()} placement="top">

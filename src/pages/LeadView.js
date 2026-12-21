@@ -21,6 +21,8 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import EditIcon from '@mui/icons-material/Edit';
 import Layout from '../components/Layout';
+import QualificationPanel from '../components/LeadBot/QualificationPanel';
+import LeadProperties from '../components/Properties/LeadProperties';
 import { fetchLeadById } from '../store/slices/leadSlice';
 
 const formatDateTime = (dateStr) => {
@@ -173,6 +175,10 @@ const LeadView = () => {
             </Grid>
           </Grid>
 
+          <QualificationPanel leadId={id} />
+
+          <LeadProperties leadId={id} />
+
           {/* Comments Section */}
           <Box sx={{ mt: 5 }}>
             <Typography variant="h6" color="primary" gutterBottom>Comments</Typography>
@@ -193,7 +199,7 @@ const LeadView = () => {
                       <TableRow key={c._id || idx} hover>
                         <TableCell>{comments.length - idx}</TableCell>
                         <TableCell sx={{ whiteSpace: 'pre-line', wordBreak: 'break-word' }}>{c.text}</TableCell>
-                        <TableCell>{c.addedBy?.name || c.addedBy?.email || '—'}</TableCell>
+                        <TableCell>{c.addedBy?.name || c.addedBy?.email || (c.text?.startsWith('🤖') || c.text?.startsWith('💬') ? 'WhatsApp bot' : '—')}</TableCell>
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(c.addedAt)}</TableCell>
                       </TableRow>
                     ))}
