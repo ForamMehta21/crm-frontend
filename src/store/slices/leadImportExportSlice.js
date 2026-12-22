@@ -12,25 +12,62 @@ const getConfigMultipart = (token) => ({
   },
 });
 
-export const exportLeads = createAsyncThunk('leadImportExport/export', async (_, { rejectWithValue, getState }) => {
+// Save a blob response as a file, using the server's file name when it sends one
+const saveBlob = (response, fallbackName) => {
+  const disposition = response.headers?.['content-disposition'] || '';
+  const match = disposition.match(/filename="?([^";]+)"?/);
+  const url = window.URL.createObjectURL(new Blob([response.data]));
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', match ? match[1] : fallbackName);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+};
+
+// Blob errors carry the JSON message inside the blob
+const blobError = async (error, fallback) => {
+  try {
+    const text = await error.response?.data?.text?.();
+    return JSON.parse(text).message || fallback;
+  } catch {
+    return error.response?.data?.message || fallback;
+  }
+};
+
+/** Exports the leads matching the given list filters (all leads when none). */
+export const exportLeads = createAsyncThunk('leadImportExport/export', async (filters = {}, { rejectWithValue, getState }) => {
   try {
     const { auth } = getState();
+    const params = {};
+    ['search', 'leadType', 'leadStatus', 'qualificationStatus', 'callDue'].forEach((k) => {
+      if (filters[k]) params[k] = filters[k];
+    });
     const response = await api.get('/api/leads/export', {
+      ...getConfig(auth.admin.token),
+      params,
+      responseType: 'blob'
+    });
+    saveBlob(response, 'leads.xlsx');
+    return { success: true };
+  } catch (error) {
+    return rejectWithValue(await blobError(error, 'Failed to export leads'));
+  }
+});
+
+/** Downloads the Excel report of an import (rows: [{ outcome, ...lead }]). */
+export const downloadImportReport = createAsyncThunk('leadImportExport/report', async (report, { rejectWithValue, getState }) => {
+  try {
+    const { auth } = getState();
+    const response = await api.post('/api/leads/import-report', report, {
       ...getConfig(auth.admin.token),
       responseType: 'blob'
     });
-    
-    const url = window.URL.createObjectURL(new Blob([response.data]));
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `leads-export-${Date.now()}.xlsx`);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    
+    saveBlob(response, 'import-report.xlsx');
     return { success: true };
   } catch (error) {
-    return rejectWithValue(error.response?.data?.message || 'Failed to export leads');
+    return rejectWithValue(await blobError(error, 'Failed to download the report'));
   }
 });
 
@@ -69,10 +106,10 @@ export const validateImport = createAsyncThunk('leadImportExport/validate', asyn
   }
 });
 
-export const importLeads = createAsyncThunk('leadImportExport/import', async (validatedRows, { rejectWithValue, getState }) => {
+export const importLeads = createAsyncThunk('leadImportExport/import', async ({ leads, fileName }, { rejectWithValue, getState }) => {
   try {
     const { auth } = getState();
-    const { data } = await api.post('/api/leads/import', { validatedRows }, getConfig(auth.admin.token));
+    const { data } = await api.post('/api/leads/import', { leads, fileName }, getConfig(auth.admin.token));
     return data.data;
   } catch (error) {
     return rejectWithValue(error.response?.data?.message || 'Failed to import leads');

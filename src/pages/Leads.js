@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -24,10 +24,8 @@ import {
   Tooltip,
   Snackbar,
   Alert,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
+  LinearProgress,
+  InputAdornment,
   ToggleButton,
   ToggleButtonGroup,
 } from '@mui/material';
@@ -40,43 +38,41 @@ import UploadIcon from '@mui/icons-material/Upload';
 import DescriptionIcon from '@mui/icons-material/Description';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
-import TodayIcon from '@mui/icons-material/Today';
+import ClearIcon from '@mui/icons-material/Clear';
 import TableRowsIcon from '@mui/icons-material/TableRows';
 import ViewKanbanIcon from '@mui/icons-material/ViewKanban';
 import LeadKanban from '../components/LeadKanban';
 import Layout from '../components/Layout';
 import { QUAL_STATUS, statusMeta } from '../utils/leadBot';
 import LeadImport from '../components/LeadImport';
+import LeadQuickEditDrawer from '../components/LeadQuickEditDrawer';
+import { LeadStatusQuickEdit, CallTimeQuickEdit } from '../components/LeadQuickEdit';
 import {
   fetchLeads,
   deleteLead,
-  updateLead,
 } from '../store/slices/leadSlice';
 import { exportLeads, downloadTemplate } from '../store/slices/leadImportExportSlice';
+import { fetchTodayFollowUps } from '../store/slices/notificationSlice';
 import { buildWaUrl } from '../utils/whatsapp';
 import {
   LEAD_TYPES as leadTypes,
   LEAD_STATUSES as leadStatuses,
-  STATUS_COLORS as statusColors,
   PROPERTY_PREFERENCE_COLORS as propertyPreferenceColors,
 } from '../constants/leads';
 import { isAdminLike } from '../utils/roles';
 import useShowBusiness from '../utils/useShowBusiness';
 
-/**
- * Format an ISO date string to dd/MM/yyyy HH:mm
- */
-const formatDate = (dateStr) => {
-  if (!dateStr) return '-';
-  const d = new Date(dateStr);
-  if (isNaN(d)) return '-';
-  const dd   = String(d.getDate()).padStart(2, '0');
-  const mm   = String(d.getMonth() + 1).padStart(2, '0');
-  const yyyy = d.getFullYear();
-  const hh   = String(d.getHours()).padStart(2, '0');
-  const min  = String(d.getMinutes()).padStart(2, '0');
-  return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
-};
+// Quick filters on the next call date (sent to the API as ?callDue=)
+const CALL_FILTERS = [
+  { value: '', label: 'All leads' },
+  { value: 'followup', label: "Today's follow-ups", color: 'secondary', adminOnly: true },
+  { value: 'today', label: "Today's calls", color: 'success' },
+  { value: 'overdue', label: 'Overdue calls', color: 'error' },
+  { value: 'upcoming', label: 'Upcoming', color: 'info' },
+  { value: 'none', label: 'No call set', color: 'warning' },
+];
+
+const FILTERS_KEY = 'leadsFilters';
 
 const Leads = () => {
   const dispatch = useDispatch();
@@ -86,10 +82,12 @@ const Leads = () => {
   const { admin } = useSelector((state) => state.auth);
   const showBusiness = useShowBusiness();
   const isAdmin = isAdminLike(admin);
+  const { followUps, followUpsDone } = useSelector((state) => state.notifications);
 
   const [importOpen, setImportOpen] = useState(false);
   const [snack, setSnack] = useState({ open: false, message: '', severity: 'success' });
-  const [dateDialog, setDateDialog] = useState({ open: false, leadId: null, value: '' });
+  const [editLead, setEditLead] = useState(null);
+  const searchRef = useRef(null);
   const [view, setView] = useState(() => localStorage.getItem('leadsView') || 'table');
 
   const handleViewChange = (_, next) => {
@@ -103,21 +101,81 @@ const Leads = () => {
   const urlStatus = queryParams.get('status') || '';
   const urlType = queryParams.get('type') || '';
 
-  const [filters, setFilters] = useState({
-    leadType: urlType,
-
-    leadStatus: urlStatus,
-    qualificationStatus: '',
-    search: '',
-    page: 1,
-    limit: 10,
-    sortBy: 'createdAt',
-    sortOrder: 'desc',
+  // Filters survive going to a lead and coming back (per browser tab); a Dashboard link wins
+  const [filters, setFilters] = useState(() => {
+    const defaults = {
+      leadType: '',
+      leadStatus: '',
+      qualificationStatus: '',
+      callDue: '',
+      search: '',
+      page: 1,
+      limit: 10,
+      sortBy: 'createdAt',
+      sortOrder: 'desc',
+    };
+    let saved = {};
+    try { saved = JSON.parse(sessionStorage.getItem(FILTERS_KEY)) || {}; } catch { saved = {}; }
+    const merged = { ...defaults, ...saved };
+    if (urlStatus || urlType) return { ...merged, leadStatus: urlStatus, leadType: urlType, page: 1 };
+    return merged;
   });
+  const [searchInput, setSearchInput] = useState(filters.search);
 
   useEffect(() => {
+    sessionStorage.setItem(FILTERS_KEY, JSON.stringify(filters));
     if (view === 'table') dispatch(fetchLeads(filters));
   }, [dispatch, filters, view]);
+
+  // Today's follow-up picks: count for the chip, and a "done" mark on each row
+  useEffect(() => {
+    if (isAdmin) dispatch(fetchTodayFollowUps());
+  }, [dispatch, isAdmin]);
+  const followUpByLead = Object.fromEntries((followUps || []).map((p) => [p.lead?._id, p]));
+
+  // ?filter=followup (e.g. from the notification) opens the follow-up view
+  useEffect(() => {
+    if (queryParams.get('filter') === 'followup') setCallDue('followup');
+  }, [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Search as you type (after a short pause), no button needed
+  useEffect(() => {
+    if (searchInput.trim() === filters.search.trim()) return undefined;
+    const t = setTimeout(() => setFilters((f) => ({ ...f, search: searchInput.trim(), page: 1 })), 400);
+    return () => clearTimeout(t);
+  }, [searchInput, filters.search]);
+
+  // Press "/" anywhere on the page to jump to search
+  useEffect(() => {
+    const onKey = (e) => {
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (e.key === '/' && !['input', 'textarea', 'select'].includes(tag) && !e.target.isContentEditable) {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const setCallDue = (value) => {
+    // Call-based views read best soonest-first
+    const sort = value === 'today' || value === 'overdue' || value === 'upcoming'
+      ? { sortBy: 'nextCallDate', sortOrder: 'asc' }
+      : { sortBy: 'createdAt', sortOrder: 'desc' };
+    setFilters((f) => ({ ...f, callDue: value, ...sort, page: 1 }));
+  };
+
+  const activeFilterCount = ['leadType', 'leadStatus', 'qualificationStatus', 'callDue', 'search']
+    .filter((k) => filters[k]).length;
+
+  const clearAllFilters = () => {
+    setSearchInput('');
+    setFilters((f) => ({
+      ...f, leadType: '', leadStatus: '', qualificationStatus: '', callDue: '', search: '',
+      sortBy: 'createdAt', sortOrder: 'desc', page: 1,
+    }));
+  };
 
   const handleDelete = (id) => {
     if (window.confirm('Are you sure you want to delete this lead?')) {
@@ -128,30 +186,14 @@ const Leads = () => {
   };
 
   const handleExport = () => {
-    dispatch(exportLeads());
+    // Exports what the list shows: same search and filters
+    dispatch(exportLeads(filters)).then((res) => {
+      if (exportLeads.rejected.match(res)) setSnack({ open: true, message: res.payload || 'Export failed', severity: 'error' });
+    });
   };
 
   const handleDownloadTemplate = () => {
     dispatch(downloadTemplate());
-  };
-
-  const toLocalDT = (date) => {
-    const d = new Date(date);
-    const p = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-  };
-
-  const handleOpenDateDialog = (lead) => {
-    const val = lead.nextCallDate ? toLocalDT(lead.nextCallDate) : toLocalDT(new Date());
-    setDateDialog({ open: true, leadId: lead._id, value: val });
-  };
-
-  const handleSaveCallDate = () => {
-    dispatch(updateLead({ id: dateDialog.leadId, lead: { nextCallDate: new Date(dateDialog.value) } })).then(() => {
-      setSnack({ open: true, message: 'Next call date updated!', severity: 'success' });
-      dispatch(fetchLeads(filters));
-      setDateDialog({ open: false, leadId: null, value: '' });
-    });
   };
 
   const handleImportComplete = () => {
@@ -223,15 +265,17 @@ const Leads = () => {
               </Button>
             )}
             {isAdmin && (
-              <Button
-                variant="outlined"
-                color="success"
-                startIcon={<DownloadIcon />}
-                onClick={handleExport}
-                size="small"
-              >
-                Export
-              </Button>
+              <Tooltip title={activeFilterCount > 0 ? `Export the ${pagination.total ?? ''} leads matching the current filters` : 'Export all leads'}>
+                <Button
+                  variant="outlined"
+                  color="success"
+                  startIcon={<DownloadIcon />}
+                  onClick={handleExport}
+                  size="small"
+                >
+                  {activeFilterCount > 0 ? 'Export filtered' : 'Export'}
+                </Button>
+              </Tooltip>
             )}
             {isAdmin && (
               <Button
@@ -259,14 +303,30 @@ const Leads = () => {
         {/* Filter Bar */}
         <Paper sx={{ p: 2, mb: 3 }}>
           <Grid container spacing={2} alignItems="center">
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid item xs={12} md={view === 'table' ? 4 : 6}>
               <TextField
                 fullWidth
                 size="small"
-                name="search"
-                label="Search (Name, Phone, Email)"
-                value={filters.search}
-                onChange={handleFilterChange}
+                inputRef={searchRef}
+                placeholder="Search name, phone, email, ref, location, remarks…  ( / )"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') setFilters((f) => ({ ...f, search: searchInput.trim(), page: 1 }));
+                  if (e.key === 'Escape') setSearchInput('');
+                }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment>
+                  ),
+                  endAdornment: searchInput ? (
+                    <InputAdornment position="end">
+                      <IconButton size="small" aria-label="Clear search" onClick={() => setSearchInput('')}>
+                        <ClearIcon fontSize="small" />
+                      </IconButton>
+                    </InputAdornment>
+                  ) : null,
+                }}
               />
             </Grid>
             <Grid item xs={12} sm={6} md={2}>
@@ -319,27 +379,48 @@ const Leads = () => {
                 <MenuItem value="NONE">Not asked yet</MenuItem>
               </TextField>
             </Grid>
-            {view === 'table' && <Grid item xs={12} sm={6} md={1}>
-              <Button
-                fullWidth
-                variant="outlined"
-                startIcon={<SearchIcon />}
-                onClick={() => dispatch(fetchLeads(filters))}
-              >
-                Search
-              </Button>
-            </Grid>}
           </Grid>
+          {view === 'table' && (
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mt: 1.5 }}>
+              {CALL_FILTERS.filter((c) => !c.adminOnly || isAdmin).map((c) => {
+                const active = filters.callDue === c.value;
+                const label = c.value === 'followup' && followUps?.length
+                  ? `${c.label} (${followUpsDone}/${followUps.length} done)`
+                  : c.label;
+                return (
+                  <Chip
+                    key={c.value || 'all'}
+                    label={label}
+                    size="small"
+                    clickable
+                    color={active ? (c.color || 'primary') : 'default'}
+                    variant={active ? 'filled' : 'outlined'}
+                    onClick={() => setCallDue(c.value)}
+                  />
+                );
+              })}
+              <Box sx={{ flex: 1 }} />
+              <Typography variant="body2" color="text.secondary">
+                {pagination.total ?? 0} lead{pagination.total === 1 ? '' : 's'}
+              </Typography>
+              {activeFilterCount > 0 && (
+                <Button size="small" onClick={clearAllFilters} startIcon={<ClearIcon fontSize="small" />} sx={{ textTransform: 'none' }}>
+                  Clear filters
+                </Button>
+              )}
+            </Box>
+          )}
         </Paper>
 
         {view === 'board' ? (
           <LeadKanban filters={filters} isAdmin={isAdmin} showBusiness={showBusiness} />
-        ) : loading ? (
+        ) : loading && items.length === 0 ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
             <CircularProgress />
           </Box>
         ) : (
           <>
+            {loading && <LinearProgress sx={{ mb: '-4px' }} />}
             <TableContainer component={Paper} className="responsive-table">
               <Table size="small">
                 <TableHead>
@@ -373,7 +454,6 @@ const Leads = () => {
 
                     <TableCell>Ref</TableCell>
                     <TableCell>Property Type</TableCell>
-                    <TableCell>Configuration</TableCell>
                     <TableCell>Prop. Preference</TableCell>
 
                     {/* Sortable: Status */}
@@ -387,14 +467,14 @@ const Leads = () => {
                       </TableSortLabel>
                     </TableCell>
 
-                    {/* Sortable: Created At */}
-                    <TableCell sortDirection={filters.sortBy === 'createdAt' ? filters.sortOrder : false}>
+                    {/* Sortable: Next Call */}
+                    <TableCell sortDirection={filters.sortBy === 'nextCallDate' ? filters.sortOrder : false}>
                       <TableSortLabel
-                        active={filters.sortBy === 'createdAt'}
-                        direction={filters.sortBy === 'createdAt' ? filters.sortOrder : 'desc'}
-                        onClick={() => handleSortChange('createdAt')}
+                        active={filters.sortBy === 'nextCallDate'}
+                        direction={filters.sortBy === 'nextCallDate' ? filters.sortOrder : 'asc'}
+                        onClick={() => handleSortChange('nextCallDate')}
                       >
-                        Created At
+                        Next Call
                       </TableSortLabel>
                     </TableCell>
 
@@ -407,9 +487,20 @@ const Leads = () => {
                       <TableCell
                         data-label="Name"
                         sx={{ cursor: 'pointer', '&:hover': { textDecoration: 'underline', color: 'primary.main' } }}
-                        onClick={() => navigate(`/leads/edit/${item._id}`)}
+                        onClick={() => setEditLead(item)}
                       >
-                        {item.fullName}
+                        {item.fullName || <em style={{ opacity: 0.6 }}>No name</em>}
+                        {followUpByLead[item._id] && (
+                          <Tooltip title={followUpByLead[item._id].done ? "Today's follow-up: done" : "Today's follow-up: pending"}>
+                            <Chip
+                              size="small"
+                              label={followUpByLead[item._id].done ? '✓ Follow-up' : 'Follow-up'}
+                              color={followUpByLead[item._id].done ? 'success' : 'secondary'}
+                              variant={followUpByLead[item._id].done ? 'outlined' : 'filled'}
+                              sx={{ ml: 0.75, height: 20, fontSize: '0.7rem' }}
+                            />
+                          </Tooltip>
+                        )}
                       </TableCell>
                       <TableCell data-label="Type">
                         <Chip label={item.leadType} size="small" />
@@ -435,7 +526,6 @@ const Leads = () => {
 
                       <TableCell data-label="Ref">{item.ref || '-'}</TableCell>
                       <TableCell data-label="Property Type">{item.propertyType || '-'}</TableCell>
-                      <TableCell data-label="Configuration">{item.propertyCategory?.name || '-'}</TableCell>
                       <TableCell data-label="Prop. Pref">
                         {item.propertyPreference ? (
                           <Chip
@@ -446,11 +536,7 @@ const Leads = () => {
                         ) : '-'}
                       </TableCell>
                       <TableCell data-label="Status">
-                        <Chip
-                          label={item.leadStatus}
-                          size="small"
-                          color={statusColors[item.leadStatus] || 'default'}
-                        />
+                        <LeadStatusQuickEdit lead={item} />
                         {item.qualificationStatus && (
                           <Tooltip title={`WhatsApp bot: ${statusMeta(item.qualificationStatus).label}${item.qualificationScore !== undefined ? ` (score ${item.qualificationScore}/100)` : ''}`}>
                             <Chip
@@ -463,23 +549,20 @@ const Leads = () => {
                           </Tooltip>
                         )}
                       </TableCell>
-                      <TableCell data-label="Created At">
-                        <Tooltip title={new Date(item.createdAt).toLocaleString()} placement="top">
-                          <span>{formatDate(item.createdAt)}</span>
-                        </Tooltip>
+                      <TableCell data-label="Next Call">
+                        <CallTimeQuickEdit lead={item} dateFormat="dmy" emptyLabel="Set date" />
                       </TableCell>
                       <TableCell data-label="Actions" align="right" sx={{ whiteSpace: 'nowrap' }}>
-                        <Tooltip title="Set Next Call Date">
-                          <IconButton color="success" onClick={() => handleOpenDateDialog(item)} size="small">
-                            <TodayIcon fontSize="small" />
+                        <Tooltip title="View lead">
+                          <IconButton color="info" onClick={() => navigate(`/leads/view/${item._id}`)} size="small">
+                            <VisibilityIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
-                        <IconButton color="info" onClick={() => navigate(`/leads/view/${item._id}`)} size="small">
-                          <VisibilityIcon fontSize="small" />
-                        </IconButton>
-                        <IconButton color="primary" onClick={() => navigate(`/leads/edit/${item._id}`)} size="small">
-                          <EditIcon fontSize="small" />
-                        </IconButton>
+                        <Tooltip title="Quick edit">
+                          <IconButton color="primary" onClick={() => setEditLead(item)} size="small">
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
                         {isAdmin && (
                           <IconButton color="error" onClick={() => handleDelete(item._id)} size="small">
                             <DeleteIcon fontSize="small" />
@@ -490,8 +573,10 @@ const Leads = () => {
                   ))}
                   {items.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={(isAdmin ? 11 : 10) + (showBusiness ? 1 : 0)} align="center" sx={{ py: 4, color: 'text.secondary' }}>
-                        No leads found.
+                      <TableCell colSpan={9 + (showBusiness ? 1 : 0)} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                        {activeFilterCount > 0 ? (
+                          <>No leads match these filters. <Button size="small" onClick={clearAllFilters}>Clear filters</Button></>
+                        ) : 'No leads found.'}
                       </TableCell>
                     </TableRow>
                   )}
@@ -519,22 +604,12 @@ const Leads = () => {
         )}
       </Container>
 
-      <Dialog open={dateDialog.open} onClose={() => setDateDialog({ ...dateDialog, open: false })} maxWidth="xs" fullWidth>
-        <DialogTitle>Set Next Call Date & Time</DialogTitle>
-        <DialogContent sx={{ pt: 2 }}>
-          <TextField
-            fullWidth
-            type="datetime-local"
-            value={dateDialog.value}
-            onChange={(e) => setDateDialog({ ...dateDialog, value: e.target.value })}
-            InputLabelProps={{ shrink: true }}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDateDialog({ open: false, leadId: null, value: '' })}>Cancel</Button>
-          <Button variant="contained" onClick={handleSaveCallDate} disabled={!dateDialog.value}>Save</Button>
-        </DialogActions>
-      </Dialog>
+      <LeadQuickEditDrawer
+        lead={editLead}
+        open={Boolean(editLead)}
+        onClose={() => setEditLead(null)}
+        onSaved={() => setSnack({ open: true, message: 'Lead updated', severity: 'success' })}
+      />
 
       <Snackbar
         open={snack.open}

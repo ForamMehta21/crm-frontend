@@ -30,6 +30,12 @@ const stop = (e) => e.stopPropagation();
 
 const istDay = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
+/** dd/mm/yyyy in IST */
+export const formatDMY = (d) => {
+  if (!d || isNaN(new Date(d))) return '';
+  return new Date(d).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric' });
+};
+
 const useQuickSave = (leadId, onSaved) => {
   const dispatch = useDispatch();
   const [saving, setSaving] = useState(false);
@@ -105,16 +111,20 @@ export const LeadStatusQuickEdit = ({ lead }) => {
 };
 
 /** Clickable call time that opens a date-time picker and saves the new next-call date. */
-export const CallTimeQuickEdit = ({ lead, emptyLabel = 'Set time', onSaved }) => {
+export const CallTimeQuickEdit = ({ lead, emptyLabel = 'Set time', onSaved, dateFormat }) => {
   const { save, saving, errorSnackbar } = useQuickSave(lead._id, onSaved);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(null);
 
   const current = lead.nextCallDate;
   const isToday = current && istDay(current) === istDay(new Date());
+  const isOverdue = current && !isToday && istDay(current) < istDay(new Date());
+  const dmy = dateFormat === 'dmy';
   const label = !current
     ? emptyLabel
-    : isToday
+    : dmy
+      ? [formatDMY(current), formatCallTime(current)].filter((t) => t !== 'Any time').join(' ')
+      : isToday
       ? formatCallTime(current)
       : `${new Date(current).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' })}, ${formatCallTime(current)}`;
 
@@ -134,7 +144,7 @@ export const CallTimeQuickEdit = ({ lead, emptyLabel = 'Set time', onSaved }) =>
         <Button
           size="small"
           variant="text"
-          color={current ? 'info' : 'inherit'}
+          color={!current ? 'inherit' : dmy && isOverdue ? 'error' : dmy && isToday ? 'success' : 'info'}
           onClick={openPicker}
           disabled={saving}
           endIcon={saving ? <CircularProgress size={12} /> : <EditOutlinedIcon sx={{ fontSize: '0.9rem !important' }} />}
