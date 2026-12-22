@@ -219,7 +219,7 @@ const OwnerPropertyForm = () => {
     ['Type', data.options.labels?.propertyKind?.[property.propertyKind]],
     ['Configuration', property.bhk ? (property.bhk === '1RK' ? '1 RK' : `${property.bhk} BHK`) : ''],
     ['Area', (data.options.areas.find((a) => a._id === property.areaId) || {}).name || property.locality],
-    ['Carpet area', property.carpetArea || property.plotArea ? `${property.carpetArea || property.plotArea} ${data.options.labels?.areaUnit?.[property.areaUnit || 'SQFT'] || ''}` : ''],
+    [property.builtUpArea ? 'Built-up area' : property.carpetArea ? 'Carpet area' : 'Plot area', property.builtUpArea || property.carpetArea || property.plotArea ? `${property.builtUpArea || property.carpetArea || property.plotArea} ${data.options.labels?.areaUnit?.[property.areaUnit || 'SQFT'] || ''}` : ''],
     ['Photos', String(photos.length)],
   ];
 

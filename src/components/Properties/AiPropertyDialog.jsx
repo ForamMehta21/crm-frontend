@@ -30,7 +30,7 @@ const showValue = (field, v, options, areaNames) => {
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
   if (MONEY.includes(field)) return rupees(v);
   if (field === 'areaId') return areaNames?.[v] || 'Selected area';
-  if (field === 'unitPlans') return v.map((u) => [u.config, u.carpetArea, u.price && rupees(u.price)].filter(Boolean).join(', ')).join('\n');
+  if (field === 'unitPlans') return v.map((u) => [u.config, u.builtUpArea ? `${u.builtUpArea} built-up` : u.carpetArea && `${u.carpetArea} carpet`, u.price && rupees(u.price)].filter(Boolean).join(', ')).join('\n');
   if (field === 'nearby') return v.map((n) => [n.name, n.distance].filter(Boolean).join(', ')).join('\n');
   if (Array.isArray(v)) return v.join(', ');
   return options?.labels?.[field]?.[v] || String(v);
@@ -126,7 +126,7 @@ const AiPropertyDialog = ({ property = null, options, onClose, onDone }) => {
                 : 'Paste the details, or upload a PDF or images. Each property found is saved as a draft for you to check.'}
             </Typography>
             <TextField fullWidth multiline minRows={6} maxRows={16} label="Property details" value={text} onChange={(e) => setText(e.target.value)} disabled={Boolean(busy)}
-              placeholder={property ? 'e.g. Price is now 82 lakh, possession after Diwali' : 'e.g. 3 BHK flat in Paldi, 1450 sq ft carpet, 7th floor, 85 lakh, semi furnished'} />
+              placeholder={property ? 'e.g. Price is now 82 lakh, possession after Diwali' : 'e.g. 3 BHK flat in Paldi, 1450 sq ft built-up, 7th floor, 85 lakh, semi furnished'} />
             <Box sx={{ mt: 2, p: 2, border: '1px dashed', borderColor: 'divider', borderRadius: 1 }}
               onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!busy) addFiles(Array.from(e.dataTransfer.files)); }}>
               <input ref={input} type="file" hidden multiple accept={ACCEPT} onChange={(e) => { addFiles(Array.from(e.target.files)); e.target.value = ''; }} />

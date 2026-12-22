@@ -49,8 +49,8 @@ const NearbyEditor = ({ rows, onChange, categories, disabled }) => {
   );
 };
 
-// Unit plans of a new scheme: configuration, carpet area, price
-const UnitPlansEditor = ({ rows, onChange, unit, disabled }) => {
+// Unit plans of a new scheme: configuration, built-up area, price
+const UnitPlansEditor = ({ rows, onChange, unit, areaUnit, disabled }) => {
   const list = Array.isArray(rows) ? rows : [];
   const setRow = (i, k, val) => onChange(list.map((r, j) => (j === i ? { ...r, [k]: val } : r)));
   const digits = (x) => x.replace(/[^\d.]/g, '') || null;
@@ -61,7 +61,8 @@ const UnitPlansEditor = ({ rows, onChange, unit, disabled }) => {
         <Grid container spacing={1} key={i} sx={{ mb: 1 }} alignItems="flex-start">
           <Grid item xs={12} sm={3}><TextField fullWidth size="small" label="Configuration" value={r.config || ''} onChange={(e) => setRow(i, 'config', e.target.value)} placeholder="3 BHK" inputProps={{ maxLength: 40 }} /></Grid>
           <Grid item xs={6} sm={4}>
-            <TextField fullWidth size="small" label="Carpet area" value={r.carpetArea ?? ''} onChange={(e) => setRow(i, 'carpetArea', digits(e.target.value))}
+            <TextField fullWidth size="small" label="Built-up area" value={r.builtUpArea ?? ''} onChange={(e) => setRow(i, 'builtUpArea', digits(e.target.value))}
+              helperText={otherUnit(r.builtUpArea, areaUnit) || (r.carpetArea ? `Buyers see carpet ${r.carpetArea} ${unit} until you fill this` : ' ')}
               inputProps={{ inputMode: 'decimal' }} InputProps={{ endAdornment: <InputAdornment position="end">{unit}</InputAdornment> }} />
           </Grid>
           <Grid item xs={5} sm={4}>
@@ -73,11 +74,19 @@ const UnitPlansEditor = ({ rows, onChange, unit, disabled }) => {
           </Grid>
         </Grid>
       ))}
-      <Button size="small" startIcon={<AddIcon />} disabled={disabled || list.length >= 20} onClick={() => onChange([...list, { config: '', carpetArea: null, price: null }])}>
+      <Button size="small" startIcon={<AddIcon />} disabled={disabled || list.length >= 20} onClick={() => onChange([...list, { config: '', builtUpArea: null, price: null }])}>
         Add unit plan
       </Button>
     </Box>
   );
+};
+
+/** The same size in the other unit: sq ft <-> sq yd (1 sq yd = 9 sq ft); sq m -> sq yd. */
+const otherUnit = (value, unit) => {
+  const n = Number(value);
+  if (!n || !Number.isFinite(n)) return '';
+  const [x, label] = unit === 'SQYD' ? [n * 9, 'sq ft'] : [unit === 'SQM' ? n * 1.19599 : n / 9, 'sq yd'];
+  return `= ${Math.round(x).toLocaleString('en-IN')} ${label}`;
 };
 
 export const formatPrice = (n) => {
@@ -218,7 +227,7 @@ const PropertyFields = ({ value, onChange, options, groups, forOwner = false, ti
             </Grid>
             <Grid item xs={12}>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Unit plans on offer</Typography>
-              <UnitPlansEditor rows={v.unitPlans} onChange={set('unitPlans')} unit={unit} disabled={disabled} />
+              <UnitPlansEditor rows={v.unitPlans} onChange={set('unitPlans')} unit={unit} areaUnit={v.areaUnit} disabled={disabled} />
             </Grid>
           </>
         )}
@@ -253,12 +262,14 @@ const PropertyFields = ({ value, onChange, options, groups, forOwner = false, ti
               <Select label="Area unit" value={v.areaUnit || 'SQFT'} onChange={(x) => set('areaUnit')(x || 'SQFT')} items={pairs('areaUnit')} emptyLabel="sq ft" />
             </Grid>
             {v.propertyKind === 'PLOT' ? (
-              <Grid item xs={12} sm={8}><Num label="Plot area" value={v.plotArea} onChange={set('plotArea')} unit={unit} /></Grid>
+              <Grid item xs={12} sm={8}><Num label="Plot area" value={v.plotArea} onChange={set('plotArea')} unit={unit} helperText={otherUnit(v.plotArea, v.areaUnit)} /></Grid>
             ) : (
               <>
-                <Grid item xs={6} sm={4}><Num label="Carpet area" value={v.carpetArea} onChange={set('carpetArea')} unit={unit} /></Grid>
-                <Grid item xs={6} sm={4}><Num label="Built-up area" value={v.builtUpArea} onChange={set('builtUpArea')} unit={unit} /></Grid>
-                {v.propertyKind === 'BUNGALOW' && <Grid item xs={6} sm={4}><Num label="Plot area" value={v.plotArea} onChange={set('plotArea')} unit={unit} /></Grid>}
+                <Grid item xs={12} sm={4}>
+                  <Num label="Built-up area" value={v.builtUpArea} onChange={set('builtUpArea')} unit={unit}
+                    helperText={otherUnit(v.builtUpArea, v.areaUnit) || (v.carpetArea ? `Buyers see carpet ${v.carpetArea} ${unit} until you fill this` : '')} />
+                </Grid>
+                {v.propertyKind === 'BUNGALOW' && <Grid item xs={6} sm={4}><Num label="Plot area" value={v.plotArea} onChange={set('plotArea')} unit={unit} helperText={otherUnit(v.plotArea, v.areaUnit)} /></Grid>}
                 <Grid item xs={6} sm={4}><Text label="Floor" value={v.floor} onChange={set('floor')} placeholder="e.g. 7 or Ground" /></Grid>
                 <Grid item xs={6} sm={4}><Num label="Total floors" value={v.totalFloors} onChange={set('totalFloors')} /></Grid>
                 <Grid item xs={6} sm={4}><Select label="Furnishing" value={v.furnishing} onChange={set('furnishing')} items={pairs('furnishing')} /></Grid>
